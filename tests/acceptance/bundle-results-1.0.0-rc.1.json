@@ -1,90 +1,116 @@
 {
- "date": "2026-12-10",
- "tool": "esbuild 0.28.2, minify, gzip; react external",
- "versions": {
-  "@dxbmark/icons": "1.0.0-rc.1",
-  "@tabler/icons-react": "3.56.0",
-  "lucide-react": "1.89.0",
-  "react": "19.3.1"
- },
- "rows": [
-  {
-   "pkg": "@dxbmark/icons",
-   "scenario": "single",
-   "minBytes": 5412,
-   "gzipBytes": 2557
+  "date": "2026-12-10",
+  "tarball_sha256": "842dc5fb4bb3326ef46eacfd0cf2a68d47ebe992d61e4a46a942e229fe3a947c",
+  "tool": "esbuild 0.28.2, bundle, minify, ESM, NODE_ENV=production, React external; gzip = Node zlib default level",
+  "versions": {
+    "@dxbmark/icons": "1.0.0-rc.1",
+    "@tabler/icons-react": "3.56.0",
+    "lucide-react": "1.89.0",
+    "react": "19.3.1"
   },
-  {
-   "pkg": "@dxbmark/icons",
-   "scenario": "ten",
-   "minBytes": 7898,
-   "gzipBytes": 3472
+  "scenarios": {
+    "single": "1 icon",
+    "ten": "10 icons",
+    "twentyfive": "25 icons",
+    "dashboard": "30 icons rendered with size, colour and stroke props",
+    "all": "import * (worst case)"
   },
-  {
-   "pkg": "@dxbmark/icons",
-   "scenario": "dashboard",
-   "minBytes": 10691,
-   "gzipBytes": 4169
-  },
-  {
-   "pkg": "@dxbmark/icons",
-   "scenario": "all",
-   "minBytes": 2654158,
-   "gzipBytes": 539052
-  },
-  {
-   "pkg": "@tabler/icons-react",
-   "scenario": "single",
-   "minBytes": 1545,
-   "gzipBytes": 754
-  },
-  {
-   "pkg": "@tabler/icons-react",
-   "scenario": "ten",
-   "minBytes": 4525,
-   "gzipBytes": 1634
-  },
-  {
-   "pkg": "@tabler/icons-react",
-   "scenario": "dashboard",
-   "minBytes": 8243,
-   "gzipBytes": 2354
-  },
-  {
-   "pkg": "@tabler/icons-react",
-   "scenario": "all",
-   "minBytes": 3489202,
-   "gzipBytes": 643516
-  },
-  {
-   "pkg": "lucide-react",
-   "scenario": "single",
-   "minBytes": 3871,
-   "gzipBytes": 1882
-  },
-  {
-   "pkg": "lucide-react",
-   "scenario": "ten",
-   "minBytes": 6051,
-   "gzipBytes": 2752
-  },
-  {
-   "pkg": "lucide-react",
-   "scenario": "dashboard",
-   "minBytes": 9361,
-   "gzipBytes": 3787
-  },
-  {
-   "pkg": "lucide-react",
-   "scenario": "all",
-   "minBytes": 909602,
-   "gzipBytes": 223548
-  }
- ],
- "noFramework": {
-  "pkg": "@dxbmark/icons/data (no React)",
-  "scenario": "single",
-  "minBytes": 5039,
-  "gzipBytes": 2419
- }
+  "rows": [
+    {
+      "pkg": "@dxbmark/icons",
+      "scenario": "single",
+      "minBytes": 4701,
+      "gzipBytes": 2261
+    },
+    {
+      "pkg": "@dxbmark/icons",
+      "scenario": "ten",
+      "minBytes": 7185,
+      "gzipBytes": 3163
+    },
+    {
+      "pkg": "@dxbmark/icons",
+      "scenario": "twentyfive",
+      "minBytes": 9976,
+      "gzipBytes": 3857
+    },
+    {
+      "pkg": "@dxbmark/icons",
+      "scenario": "dashboard",
+      "minBytes": 11520,
+      "gzipBytes": 4397
+    },
+    {
+      "pkg": "@dxbmark/icons",
+      "scenario": "all",
+      "minBytes": 2654700,
+      "gzipBytes": 539322
+    },
+    {
+      "pkg": "@tabler/icons-react",
+      "scenario": "single",
+      "minBytes": 1545,
+      "gzipBytes": 754
+    },
+    {
+      "pkg": "@tabler/icons-react",
+      "scenario": "ten",
+      "minBytes": 4525,
+      "gzipBytes": 1634
+    },
+    {
+      "pkg": "@tabler/icons-react",
+      "scenario": "twentyfive",
+      "minBytes": 8243,
+      "gzipBytes": 2354
+    },
+    {
+      "pkg": "@tabler/icons-react",
+      "scenario": "dashboard",
+      "minBytes": 10099,
+      "gzipBytes": 2884
+    },
+    {
+      "pkg": "@tabler/icons-react",
+      "scenario": "all",
+      "minBytes": 3489202,
+      "gzipBytes": 643516
+    },
+    {
+      "pkg": "lucide-react",
+      "scenario": "single",
+      "minBytes": 3871,
+      "gzipBytes": 1882
+    },
+    {
+      "pkg": "lucide-react",
+      "scenario": "ten",
+      "minBytes": 6051,
+      "gzipBytes": 2752
+    },
+    {
+      "pkg": "lucide-react",
+      "scenario": "twentyfive",
+      "minBytes": 9361,
+      "gzipBytes": 3787
+    },
+    {
+      "pkg": "lucide-react",
+      "scenario": "dashboard",
+      "minBytes": 10719,
+      "gzipBytes": 4271
+    },
+    {
+      "pkg": "lucide-react",
+      "scenario": "all",
+      "minBytes": 909602,
+      "gzipBytes": 223548
+    },
+    {
+      "pkg": "@dxbmark/icons/data (no React)",
+      "scenario": "single",
+      "minBytes": 5568,
+      "gzipBytes": 2619
+    }
+  ]
 }

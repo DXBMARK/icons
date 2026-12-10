@@ -1,1 +1,2 @@
-import * as all from 'PKG'; console.log(all);
+import * as all from 'PKG';
+console.log(all);

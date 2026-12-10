@@ -1,1 +1,2 @@
-import { IconServer } from 'PKG'; console.log(IconServer);
+import { IconServer } from 'PKG';
+console.log(IconServer);

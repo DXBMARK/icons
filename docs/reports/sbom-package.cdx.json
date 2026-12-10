@@ -1,0 +1,72 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:91e7b3db-c148-43ba-877c-13c75be90750",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T13:06:10.550Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "scripts/sbom.mjs",
+          "group": "dxbmark"
+        }
+      ]
+    },
+    "component": {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40dxbmark/icons@1.0.0-rc.2",
+      "name": "@dxbmark/icons",
+      "version": "1.0.0-rc.2",
+      "purl": "pkg:npm/%40dxbmark/icons@1.0.0-rc.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "supplier": {
+        "name": "DXBMARK LLC",
+        "url": [
+          "https://www.dxbmark.com"
+        ]
+      },
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/DXBMARK/icons"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40tabler/icons@3.56.0",
+      "name": "@tabler/icons",
+      "version": "3.56.0",
+      "purl": "pkg:npm/%40tabler/icons@3.56.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2020-2026 Paweł Kuna",
+      "scope": "required",
+      "description": "Icon geometry embedded at build time. Not a runtime dependency."
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/%40dxbmark/icons@1.0.0-rc.2",
+      "dependsOn": [
+        "pkg:npm/%40tabler/icons@3.56.0"
+      ]
+    }
+  ]
+}

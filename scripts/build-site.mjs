@@ -3,9 +3,10 @@
 // Optional env: SITE_ORIGIN (e.g. https://dxbmark.github.io) and SITE_BASE_PATH (e.g. /icons, or empty) for the canonical URL.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { toSvg, DXBMARK_NAVY, DXBMARK_ORANGE } from '../package/dist/esm/core/render.js';
 
-const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'site'));
 const DIST = path.join(ROOT, 'package/dist');
 const meta = JSON.parse(fs.readFileSync(path.join(DIST, 'metadata/icons.json'), 'utf8'));
@@ -18,12 +19,51 @@ const base = (process.env.SITE_BASE_PATH || '').replace(/\/$/, '');
 const canonical = origin ? `${origin}${base}/` : '';
 
 const load = async (file) => (await import(path.join(DIST, 'esm/data', file))).default;
-const coreIds = ['AiAgents', 'ManagedHosting', 'Containers', 'Networking', 'CloudInfrastructure', 'Databases', 'Cybersecurity', 'SoftwareDevelopment', 'BusinessAnalytics', 'Maintenance', 'TechnicalSupport', 'Dashboards'];
+const coreIds = [
+  'AiAgents',
+  'ManagedHosting',
+  'Containers',
+  'Networking',
+  'CloudInfrastructure',
+  'Databases',
+  'Cybersecurity',
+  'SoftwareDevelopment',
+  'BusinessAnalytics',
+  'Maintenance',
+  'TechnicalSupport',
+  'Dashboards',
+];
 const coreIcons = [];
-for (const id of coreIds) { const f = `iconDx${id}.js`; if (fs.existsSync(path.join(DIST, 'esm/data', f))) coreIcons.push([id.replace(/([a-z])([A-Z])/g, '$1 $2'), await load(f)]); }
-const pairs = ['server-2', 'cloud-upload', 'database', 'shield-lock', 'code', 'chart-bar', 'robot', 'world', 'lock', 'settings', 'mail', 'calendar'];
+for (const id of coreIds) {
+  const f = `iconDx${id}.js`;
+  if (fs.existsSync(path.join(DIST, 'esm/data', f)))
+    coreIcons.push([id.replace(/([a-z])([A-Z])/g, '$1 $2'), await load(f)]);
+}
+const pairs = [
+  'server-2',
+  'cloud-upload',
+  'database',
+  'shield-lock',
+  'code',
+  'chart-bar',
+  'robot',
+  'world',
+  'lock',
+  'settings',
+  'mail',
+  'calendar',
+];
 const pairIcons = [];
-for (const n of pairs) { const f = 'icon' + n.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('') + '.js'; if (fs.existsSync(path.join(DIST, 'esm/data', f))) pairIcons.push([n, await load(f)]); }
+for (const n of pairs) {
+  const f =
+    'icon' +
+    n
+      .split('-')
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join('') +
+    '.js';
+  if (fs.existsSync(path.join(DIST, 'esm/data', f))) pairIcons.push([n, await load(f)]);
+}
 
 const c = meta.counts;
 // Structured data: describes the open-source project, not a product for sale.
@@ -40,20 +80,53 @@ const ld = {
   version: pkg.version,
   ...(canonical ? { url: canonical } : {}),
   author: { '@type': 'Organization', name: 'DXBMARK LLC', url: 'https://www.dxbmark.com' },
-  isBasedOn: { '@type': 'SoftwareSourceCode', name: 'Tabler Icons', codeRepository: 'https://github.com/tabler/tabler-icons', license: 'https://opensource.org/licenses/MIT' },
+  isBasedOn: {
+    '@type': 'SoftwareSourceCode',
+    name: 'Tabler Icons',
+    codeRepository: 'https://github.com/tabler/tabler-icons',
+    license: 'https://opensource.org/licenses/MIT',
+  },
 };
 const faq = [
-  ['How do I install DXBMARK Icons?', `Run <code>npm install ${esc(pkg.name)}</code>. It is one package with no runtime dependencies. Framework packages such as React or Vue are optional peers, used only by their adapters.`],
-  ['Do I also need Tabler Icons or Lucide installed?', 'No. The Tabler artwork is generated into the package at build time, and the Lucide compatibility names point to icons inside the package.'],
-  ['What licence does it use?', 'MIT, for the code, the generated icons, the DXBMARK Core artwork and the duotone colour roles. The original Tabler icon geometry is MIT, copyright Paweł Kuna. The DXBMARK name and company logo are not covered.'],
-  ['How do I move from Lucide?', 'Change the import to <code>@dxbmark/icons/lucide-compat</code>. The same component names keep working, and the migration guide lists every mapping.'],
-  ['Does importing one icon load the whole catalogue?', 'No. Every icon is its own ES module, so bundlers include only the icons you import. Each icon can also be imported by path, for example <code>@dxbmark/icons/icons/IconHome</code>.'],
-  ['Are the icons accessible?', 'Icons are hidden from assistive technology by default. Pass a <code>title</code> or <code>aria-label</code> to give an icon an accessible name and <code>role="img"</code>.'],
+  [
+    'How do I install DXBMARK Icons?',
+    `Run <code>npm install ${esc(pkg.name)}</code>. It is one package with no runtime dependencies. Framework packages such as React or Vue are optional peers, used only by their adapters.`,
+  ],
+  [
+    'Do I also need Tabler Icons or Lucide installed?',
+    'No. The Tabler artwork is generated into the package at build time, and the Lucide compatibility names point to icons inside the package.',
+  ],
+  [
+    'What licence does it use?',
+    'MIT, for the code, the generated icons, the DXBMARK Core artwork and the duotone colour roles. The original Tabler icon geometry is MIT, copyright Paweł Kuna. The DXBMARK name and company logo are not covered.',
+  ],
+  [
+    'How do I move from Lucide?',
+    'Change the import to <code>@dxbmark/icons/lucide-compat</code>. The same component names keep working, and the migration guide lists every mapping.',
+  ],
+  [
+    'Does importing one icon load the whole catalogue?',
+    'No. Every icon is its own ES module, so bundlers include only the icons you import. Each icon can also be imported by path, for example <code>@dxbmark/icons/icons/IconHome</code>.',
+  ],
+  [
+    'Are the icons accessible?',
+    'Icons are hidden from assistive technology by default. Pass a <code>title</code> or <code>aria-label</code> to give an icon an accessible name and <code>role="img"</code>.',
+  ],
 ];
 const faqHtml = faq.map(([q, a]) => `<div class="qa"><h3>${esc(q)}</h3><p>${a}</p></div>`).join('');
 const svg = (icon, o) => toSvg(icon, { quiet: true, ...o });
-const coreGrid = coreIcons.map(([label, ic]) => `<figure class="tile">${svg(ic, { size: 40, variant: 'duotone', primaryColor: DXBMARK_NAVY, secondaryColor: DXBMARK_ORANGE })}<figcaption>${esc(label)}</figcaption></figure>`).join('');
-const compare = pairIcons.map(([n, ic]) => `<div class="pair" title="${esc(n)}">${svg(ic, { size: 28, variant: 'outline', color: DXBMARK_NAVY })}${svg(ic, { size: 28, variant: 'duotone', primaryColor: DXBMARK_NAVY, secondaryColor: DXBMARK_ORANGE })}</div>`).join('');
+const coreGrid = coreIcons
+  .map(
+    ([label, ic]) =>
+      `<figure class="tile">${svg(ic, { size: 40, variant: 'duotone', primaryColor: DXBMARK_NAVY, secondaryColor: DXBMARK_ORANGE })}<figcaption>${esc(label)}</figcaption></figure>`,
+  )
+  .join('');
+const compare = pairIcons
+  .map(
+    ([n, ic]) =>
+      `<div class="pair" title="${esc(n)}">${svg(ic, { size: 28, variant: 'outline', color: DXBMARK_NAVY })}${svg(ic, { size: 28, variant: 'duotone', primaryColor: DXBMARK_NAVY, secondaryColor: DXBMARK_ORANGE })}</div>`,
+  )
+  .join('');
 
 const html = `<!doctype html>
 <html lang="en-GB">
@@ -114,7 +187,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 <h2>What is inside</h2><p class="lead">Built from Tabler Icons ${esc(meta.upstream.version)} with DXBMARK colour roles applied by a reviewed rule engine and manual overrides.</p>
 <div class="stats">
 <div class="stat"><b>${fmt(c.outline)}</b><span>outline icons</span></div>
-<div class="stat"><b>${fmt(c.duotone)}</b><span>Premium Duotone icons</span></div>
+<div class="stat"><b>${fmt(meta.duotone.twoColour)}</b><span>two-colour Premium Duotone icons (${fmt(c.duotone)} Duotone variants in all, including ${fmt(meta.duotone.tintOnly)} tint and ${fmt(meta.duotone.singleColourAlternative)} single-colour)</span></div>
 <div class="stat"><b>${fmt(c.filled)}</b><span>filled icons</span></div>
 <div class="stat"><b>${fmt(c.dxbmarkCore)}</b><span>DXBMARK Core service icons</span></div>
 <div class="stat"><b>${fmt(c.lucideNames)}</b><span>Lucide names mapped for migration</span></div>
@@ -151,7 +224,7 @@ const html = toSvg(iconHome, { size: 32, variant: "duotone" });</code></pre></di
 <a href="mailto:support@dxbmark.com"><b>Support</b><span>support@dxbmark.com</span></a>
 </div></div></section>
 </main>
-<footer><div class="wrap">Code and generated assets under the MIT licence. Icon geometry from Tabler Icons, MIT, Copyright (c) 2020-2026 Paweł Kuna. The DXBMARK name and company logo are not covered by the licence. Version ${esc(pkg.version)}.</div></footer>
+<footer><div class="wrap">Code and generated assets under the MIT licence. Icon geometry from Tabler Icons, MIT, Copyright (c) 2020-2026 Paweł Kuna. The DXBMARK name and company logo are not covered by the licence. Version ${esc(pkg.version)}. Support: support@dxbmark.com. General enquiries: info@dxbmark.com. Report security issues privately through GitHub, never in public issues.</div></footer>
 <script>document.querySelectorAll('[data-copy]').forEach((b)=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied'}catch{b.textContent='Select and copy'}setTimeout(()=>{b.textContent='Copy'},1600)}))</script>
 </body>
 </html>
@@ -161,11 +234,30 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.copyFileSync(path.join(ROOT, '.github/assets/social-preview.png'), path.join(OUT, 'social-preview.png'));
 fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
-fs.copyFileSync(path.join(ROOT, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), path.join(OUT, 'fonts/inter-latin-wght-normal.woff2'));
+fs.copyFileSync(
+  path.join(ROOT, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
+  path.join(OUT, 'fonts/inter-latin-wght-normal.woff2'),
+);
+fs.copyFileSync(path.join(ROOT, 'node_modules/@fontsource-variable/inter/LICENSE'), path.join(OUT, 'fonts/OFL.txt')); // SIL OFL 1.1 travels with the font file
 // robots.txt is only read at a host root, so it takes effect on the custom domain, not under /icons/ on github.io.
 if (canonical) {
   const today = new Date().toISOString().slice(0, 10);
-  fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'explorer/'].map((p) => `  <url><loc>${esc(canonical + p)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /storybook/iframe.html\nSitemap: ${canonical}sitemap.xml\n`);
+  fs.writeFileSync(
+    path.join(OUT, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'explorer/'].map((p) => `  <url><loc>${esc(canonical + p)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`,
+  );
+  fs.writeFileSync(
+    path.join(OUT, 'robots.txt'),
+    `User-agent: *\nAllow: /\nDisallow: /storybook/iframe.html\nSitemap: ${canonical}sitemap.xml\n`,
+  );
 }
-console.log('landing page ->', path.join(OUT, 'index.html'), (html.length / 1024).toFixed(1) + ' KB,', coreIcons.length, 'core tiles,', pairIcons.length, 'pairs', canonical ? 'canonical ' + canonical : 'no canonical');
+console.log(
+  'landing page ->',
+  path.join(OUT, 'index.html'),
+  (html.length / 1024).toFixed(1) + ' KB,',
+  coreIcons.length,
+  'core tiles,',
+  pairIcons.length,
+  'pairs',
+  canonical ? 'canonical ' + canonical : 'no canonical',
+);

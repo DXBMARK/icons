@@ -1,6 +1,6 @@
 # Architecture: @dxbmark/icons 1.0.0-rc.1
 
-One package, `npm install @dxbmark/icons`, self-contained. See ADR-0001 (single package, approved), ADR-0002 (data layer and adapters), ADR-0003 (renderer input checks) and ADR-0004 (release gate).
+One package, `npm install @dxbmark/icons`, self-contained. See ADR-0001 (single package, approved) and ADR-0002 (data layer and adapters).
 
 ## Source to package
 
@@ -36,7 +36,30 @@ data module  ──►  core/render.js  ──►  React component (IconHome)
                                    └─►  SVG string (Astro, server templates)
 ```
 
-`resolve(icon, props)` picks the variant (falls back to the default and warns once in development when unsupported), builds duotone nodes from outline geometry and roles, resolves the `primary` and `secondary` colour tokens, and sets accessibility attributes.
+`resolve(icon, props, clean)` picks the variant (falls back to the default and warns once in development when unsupported), parses size and stroke width, builds duotone nodes from outline geometry and roles, resolves the `primary` and `secondary` colour tokens, and sets accessibility attributes.
+
+## Option handling
+
+| Option | Accepted | Otherwise |
+| --- | --- | --- |
+| `size` | a number 0 or more, a numeric string, or a CSS length (`px`, `em`, `rem`, `%`, `vw`, `vh`, `ch` and similar) | 24 |
+| `strokeWidth` / `stroke` | a number 0 or more, or a numeric string | 2 |
+| `absoluteStrokeWidth` | with a pixel size the stroke is scaled by 24 / size; with any other CSS length each shape gets `vector-effect="non-scaling-stroke"` | |
+| `color`, `primaryColor`, `secondaryColor` | any CSS colour or `var(...)`, up to 200 characters | the default colour |
+
+The output never contains `NaN`, `Infinity` or an unescaped value. Stroke widths are rounded to six significant digits.
+
+## Input safety and trust boundaries
+
+| Input | Trust | Handling |
+| --- | --- | --- |
+| Icon data shipped in the package | Trusted | Checked at build time (path elements only, safe attributes). The generated React components render it without a second check, which keeps the per-icon cost low |
+| Icon data passed in by a caller (`DxIcon`, `createIcon`, `toSvg`, every non-React adapter) | Untrusted | `sanitizeNodes` keeps only `path`, `circle`, `ellipse`, `line`, `polyline`, `polygon` and `rect`, and drops attributes that are event handlers (`on*`), links (`href`, `xlink:href`, `src`), `style`, animation timing names, names that are not plain SVG names, and values with `url(`, `javascript:`, `vbscript:`, `data:`, `expression(` or angle brackets |
+| Option values (size, colours, class, title) | Untrusted | Parsed or rejected as in the table above. Class names lose quotes and angle brackets. Titles are escaped |
+| Extra attributes in `toSvg(icon, { attributes })` | Untrusted | Same rules as icon data. Names the renderer sets itself (`width`, `viewBox`, `class` and so on, in any letter case) cannot be overridden, so there are no duplicate attributes |
+| `toSvg` output | Safe to insert as HTML | Every value is escaped (`&`, `<`, `>`, `"`, `'`) |
+
+Escaping alone is not relied on: unsafe elements and attributes are removed before escaping. Removed input is dropped silently in production and reported once per kind in development (`process.env.NODE_ENV !== 'production'`). Props passed straight to a framework component (for example `onClick` on a React icon) are the developer's own code and are passed through by the framework as usual.
 
 ## Variants
 
@@ -54,11 +77,3 @@ data module  ──►  core/render.js  ──►  React component (IconHome)
 - Data exports: `icon` + the component name without `Icon` (`iconServerCog`, `iconDxManagedHosting`).
 - Deprecated Tabler names: kept as aliases with `@deprecated` types.
 - Lucide names: only in `./lucide-compat`, each as `Name` and `NameIcon`.
-
-## Trust boundary
-
-Icon data in `package/dist` is generated at build time from pinned sources and is trusted. Everything a caller passes to a component or to `toSvg()` crosses the trust boundary in `src/core/render.js`, which normalises sizes and stroke widths, rejects unsafe colours and attribute names, and reduces foreign icon data to basic shapes. See [SECURITY.md](../SECURITY.md#rendering-untrusted-input) and ADR-0003.
-
-## Entry points by path
-
-`@dxbmark/icons/icons/<Component>` and `@dxbmark/icons/dx/<Component>` expose single icon modules as default exports, for tools that are slow to load the full index. They share one general type (`dist/types/single.d.ts`).

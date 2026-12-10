@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="npm version" src="https://img.shields.io/npm/v/@dxbmark/icons?color=F97E1B&labelColor=0A1F46&label=npm"></a>
+  {{badge.npm}}
   <a href="./LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-F97E1B?labelColor=0A1F46"></a>
   <a href="https://github.com/DXBMARK/icons/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/DXBMARK/icons/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/TypeScript-included-F97E1B?labelColor=0A1F46">
@@ -39,7 +39,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/stats-dark.png">
-  <img alt="{{outline}} Technology Outline icons, {{duotone.eligible}} Premium Duotone icons, {{filled}} Tabler Filled icons, {{core}} DXBMARK Core icons" src=".github/assets/stats-light.png" width="100%">
+  <img alt="{{outline}} Technology Outline icons, {{duotone.two}} two-colour Premium Duotone icons, {{filled}} Tabler Filled icons, {{core}} DXBMARK Core icons" src=".github/assets/stats-light.png" width="100%">
 </picture>
 
 ## Built on Tabler Icons
@@ -50,7 +50,7 @@ Every outline and filled icon in this package comes from [Tabler Icons](https://
 
 - **One install, no extra icon libraries.** You never install `@tabler/icons` or `lucide-react` alongside it.
 - **Only what you import ships.** Every icon is its own ES module. In our acceptance test one icon adds {{bundle.dx.1}} (gzip) and a 25-icon dashboard {{bundle.dx.25}}. Named imports never pull in the full catalogue.
-- **Two approved design directions on one geometry.** Technology Outline for interfaces, Premium Duotone for brand and marketing work, on the same 24 px grid. Duotone covers every non-brand icon.
+- **Two approved design directions on one geometry.** Technology Outline for interfaces, Premium Duotone for brand and marketing work, on the same 24 px grid. Every non-brand icon has a Duotone variant: {{duotone.two}} in two colours, {{duotone.tint}} with a tint and {{duotone.single}} in a single colour.
 - **Works with or without React.** React components, tested adapters for other frameworks, SVG files, SVG sprites, Iconify JSON, metadata and brand tokens all come from the same install.
 - **Typed and predictable.** TypeScript declarations for every export. Supported variants are explicit, and an unsupported variant is a compile-time error.
 - **Accessible by default.** Icons are decorative unless you give them a name, in which case they become `role="img"` with a proper title.
@@ -60,7 +60,10 @@ Every outline and filled icon in this package comes from [Tabler Icons](https://
 | Tabler outline icons | {{outline}} |
 | Tabler filled icons | {{filled}} |
 | DXBMARK Core icons | {{core}} |
-| Premium Duotone icons | {{duotone.eligible}}: every outline icon except the {{trademark}} brand marks |
+| Premium Duotone, two-colour | {{duotone.two}} |
+| Premium Duotone, tint (navy line on an orange tint) | {{duotone.tint}} |
+| Premium Duotone, single-colour (too simple to split) | {{duotone.single}} |
+| Premium Duotone variants in all | {{duotone.eligible}}: every outline icon except the {{trademark}} brand marks |
 | React component exports | {{components}} |
 | Lucide compatibility | {{lucide.total}} icons, {{lucide.names}} names |
 | SVG files | {{svgFiles}} |
@@ -209,7 +212,7 @@ Only adapters marked *Tested* are supported for production use.
 </picture>
 
 - **A. Technology Outline.** Clean 2 px line icons for applications, dashboards and admin interfaces. Inherits `currentColor`, so it follows your text colour.
-- **B. Premium Duotone.** A navy structure with an orange accent for websites, presentations and marketing. Same geometry, so the two directions sit together without clashing. Of the {{duotone.eligible}} duotone icons, {{duotone.two}} use two colours, {{duotone.tint}} use an orange tint behind a navy line, and {{duotone.single}} are too simple to split and use a reviewed single-colour version.
+- **B. Premium Duotone.** A navy structure with an orange accent for websites, presentations and marketing. Same geometry, so the two directions sit together without clashing. Of the {{duotone.eligible}} Duotone variants, {{duotone.two}} use two colours, {{duotone.tint}} use an orange tint behind a navy line, and {{duotone.single}} are too simple to split and use a reviewed single-colour version.
 
 Tabler filled icons are included as an extra technical variant.
 
@@ -281,7 +284,7 @@ The `IconDx` prefix keeps DXBMARK components apart from upstream Tabler names, n
   <img alt="A wall of Tabler outline icons included in the package" src=".github/assets/catalogue-light.png" width="100%">
 </picture>
 
-Every icon from Tabler Icons {{upstream}} is included: {{outline}} outline and {{filled}} filled, and every non-brand outline icon also comes in Premium Duotone. Component names match `@tabler/icons-react` (`IconName`, `IconNameFilled`), and the {{aliases}} names Tabler has renamed over time still work as aliases.
+Every icon from Tabler Icons {{upstream}} is included: {{outline}} outline and {{filled}} filled, and every non-brand outline icon also has a Premium Duotone variant (two-colour, tint or single-colour). Component names match `@tabler/icons-react` (`IconName`, `IconNameFilled`), and the {{aliases}} names Tabler has renamed over time still work as aliases.
 
 ```jsx
 import { IconRocket, IconHeartFilled } from '@dxbmark/icons';
@@ -313,7 +316,7 @@ The mapping covers {{lucide.total}} Lucide icons ({{lucide.names}} names, each a
 
 ## Bundle size
 
-Measured with esbuild (minified, then gzip) in a clean React project, React kept external. One icon includes the shared renderer that adds duotone, `IconProvider` and the input checks described in [SECURITY.md](./SECURITY.md#rendering-untrusted-input). That is a fixed cost of about 1.8 KB gzip, paid once per app. Each further icon costs about the same as in Tabler and Lucide:
+Measured with esbuild (minified, then gzip) in a clean React project, React kept external. One icon includes the shared renderer that adds duotone, `IconProvider` and the input checks described in [SECURITY.md](./SECURITY.md#rendering-untrusted-input). That is a fixed cost of about 1.5 KB gzip over Tabler, paid once per app. Each further icon costs about the same as in Tabler and Lucide:
 
 | Scenario | @dxbmark/icons | @tabler/icons-react | lucide-react |
 | --- | --- | --- | --- |

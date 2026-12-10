@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="npm version" src="https://img.shields.io/npm/v/@dxbmark/icons?color=F97E1B&labelColor=0A1F46&label=npm"></a>
+  <a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="Release candidate 1.0.0-rc.2, not yet on npm" src="https://img.shields.io/badge/release_candidate-1.0.0--rc.2_(not_on_npm)-5B6B85?labelColor=0A1F46"></a>
   <a href="https://github.com/DXBMARK/icons/blob/main/LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-F97E1B?labelColor=0A1F46"></a>
   <a href="https://github.com/DXBMARK/icons/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/DXBMARK/icons/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/TypeScript-included-F97E1B?labelColor=0A1F46">
@@ -30,7 +30,7 @@
 
 ---
 
-<img alt="5,543 Technology Outline icons, 5,155 Premium Duotone icons, 1,373 Tabler Filled icons, 36 DXBMARK Core icons" src="https://raw.githubusercontent.com/DXBMARK/icons/main/.github/assets/stats-light.png" width="100%">
+<img alt="5,543 Technology Outline icons, 4,017 two-colour Premium Duotone icons, 1,373 Tabler Filled icons, 36 DXBMARK Core icons" src="https://raw.githubusercontent.com/DXBMARK/icons/main/.github/assets/stats-light.png" width="100%">
 
 ## Built on Tabler Icons
 
@@ -39,8 +39,8 @@ Every outline and filled icon in this package comes from [Tabler Icons](https://
 ## Why DXBMARK Icons
 
 - **One install, no extra icon libraries.** You never install `@tabler/icons` or `lucide-react` alongside it.
-- **Only what you import ships.** Every icon is its own ES module. In our acceptance test one icon adds 2,557 B (gzip) and a 25-icon dashboard 4,169 B. Named imports never pull in the full catalogue.
-- **Two approved design directions on one geometry.** Technology Outline for interfaces, Premium Duotone for brand and marketing work, on the same 24 px grid. Duotone covers every non-brand icon.
+- **Only what you import ships.** Every icon is its own ES module. In our acceptance test one icon adds 2,261 B (gzip) and a 25-icon dashboard 3,857 B. Named imports never pull in the full catalogue.
+- **Two approved design directions on one geometry.** Technology Outline for interfaces, Premium Duotone for brand and marketing work, on the same 24 px grid. Every non-brand icon has a Duotone variant: 4,017 in two colours, 200 with a tint and 938 in a single colour.
 - **Works with or without React.** React components, tested adapters for other frameworks, SVG files, SVG sprites, Iconify JSON, metadata and brand tokens all come from the same install.
 - **Typed and predictable.** TypeScript declarations for every export. Supported variants are explicit, and an unsupported variant is a compile-time error.
 - **Accessible by default.** Icons are decorative unless you give them a name, in which case they become `role="img"` with a proper title.
@@ -50,11 +50,14 @@ Every outline and filled icon in this package comes from [Tabler Icons](https://
 | Tabler outline icons | 5,543 |
 | Tabler filled icons | 1,373 |
 | DXBMARK Core icons | 36 |
-| Premium Duotone icons | 5,155: every outline icon except the 388 brand marks |
+| Premium Duotone, two-colour | 4,017 |
+| Premium Duotone, tint (navy line on an orange tint) | 200 |
+| Premium Duotone, single-colour (too simple to split) | 938 |
+| Premium Duotone variants in all | 5,155: every outline icon except the 388 brand marks |
 | React component exports | 7,019 |
 | Lucide compatibility | 97 icons, 194 names |
 | SVG files | 12,143 |
-| Package size | 3.2 MB compressed, 25.1 MB installed |
+| Package size | 3.3 MB compressed, 25.2 MB installed |
 
 ## Installation
 
@@ -210,7 +213,7 @@ Only adapters marked *Tested* are supported for production use.
 <img alt="The same DXBMARK Core icons in Technology Outline and in Premium Duotone" src="https://raw.githubusercontent.com/DXBMARK/icons/main/.github/assets/outline-vs-duotone-light.png" width="100%">
 
 - **A. Technology Outline.** Clean 2 px line icons for applications, dashboards and admin interfaces. Inherits `currentColor`, so it follows your text colour.
-- **B. Premium Duotone.** A navy structure with an orange accent for websites, presentations and marketing. Same geometry, so the two directions sit together without clashing. Of the 5,155 duotone icons, 4,017 use two colours, 200 use an orange tint behind a navy line, and 938 are too simple to split and use a reviewed single-colour version.
+- **B. Premium Duotone.** A navy structure with an orange accent for websites, presentations and marketing. Same geometry, so the two directions sit together without clashing. Of the 5,155 Duotone variants, 4,017 use two colours, 200 use an orange tint behind a navy line, and 938 are too simple to split and use a reviewed single-colour version.
 
 Tabler filled icons are included as an extra technical variant.
 
@@ -277,7 +280,7 @@ The `IconDx` prefix keeps DXBMARK components apart from upstream Tabler names, n
 
 <img alt="A wall of Tabler outline icons included in the package" src="https://raw.githubusercontent.com/DXBMARK/icons/main/.github/assets/catalogue-light.png" width="100%">
 
-Every icon from Tabler Icons 3.56.0 is included: 5,543 outline and 1,373 filled, and every non-brand outline icon also comes in Premium Duotone. Component names match `@tabler/icons-react` (`IconName`, `IconNameFilled`), and the 67 names Tabler has renamed over time still work as aliases.
+Every icon from Tabler Icons 3.56.0 is included: 5,543 outline and 1,373 filled, and every non-brand outline icon also has a Premium Duotone variant (two-colour, tint or single-colour). Component names match `@tabler/icons-react` (`IconName`, `IconNameFilled`), and the 67 names Tabler has renamed over time still work as aliases.
 
 ```jsx
 import { IconRocket, IconHeartFilled } from '@dxbmark/icons';
@@ -309,13 +312,13 @@ The mapping covers 97 Lucide icons (194 names, each as `Name` and `NameIcon`): 7
 
 ## Bundle size
 
-Measured with esbuild (minified, then gzip) in a clean React project, React kept external. One icon includes the shared renderer that adds duotone, `IconProvider` and the input checks described in [SECURITY.md](https://github.com/DXBMARK/icons/blob/main/SECURITY.md#rendering-untrusted-input). That is a fixed cost of about 1.8 KB gzip, paid once per app. Each further icon costs about the same as in Tabler and Lucide:
+Measured with esbuild (minified, then gzip) in a clean React project, React kept external. One icon includes the shared renderer that adds duotone, `IconProvider` and the input checks described in [SECURITY.md](https://github.com/DXBMARK/icons/blob/main/SECURITY.md#rendering-untrusted-input). That is a fixed cost of about 1.5 KB gzip over Tabler, paid once per app. Each further icon costs about the same as in Tabler and Lucide:
 
 | Scenario | @dxbmark/icons | @tabler/icons-react | lucide-react |
 | --- | --- | --- | --- |
-| 1 icon | 2,557 B | 754 B | 1,882 B |
-| 10 icons | 3,472 B | 1,634 B | 2,752 B |
-| 25 icons (dashboard) | 4,169 B | 2,354 B | 3,787 B |
+| 1 icon | 2,261 B | 754 B | 1,882 B |
+| 10 icons | 3,163 B | 1,634 B | 2,752 B |
+| 25 icons (dashboard) | 3,857 B | 2,354 B | 3,787 B |
 
 Source: `bundle-results-1.0.0-rc.1.json`.
 
