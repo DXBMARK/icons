@@ -1,0 +1,8 @@
+# Every change needs review from a DXBMARK maintainer.
+* @tariqsaidofficial
+
+# Release, workflow and licence files
+/.github/ @tariqsaidofficial
+/LICENSE @tariqsaidofficial
+/THIRD_PARTY_NOTICES.md @tariqsaidofficial
+/package.json @tariqsaidofficial

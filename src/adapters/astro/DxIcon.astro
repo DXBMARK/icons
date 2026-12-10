@@ -1,0 +1,8 @@
+---
+/* @dxbmark/icons Astro component. MIT. Renders at build/request time, ships no JavaScript.
+   ---  import DxIcon from "@dxbmark/icons/astro";  import { iconHome } from "@dxbmark/icons/data";  ---
+   <DxIcon icon={iconHome} variant="duotone" size={32} title="Home" /> */
+import { toSvg } from "../core/render.js";
+const { icon, class: className, ...opts } = Astro.props;
+---
+<Fragment set:html={toSvg(icon, { ...opts, className })} />

@@ -1,0 +1,150 @@
+{
+  "_source": "@dxbmark/icons 1.0.0-rc.1: tests/acceptance, tests/frameworks/builds.sh and verify.sh, 10 Dec 2026 (Node.js 22.23 locally). Node 24 and 26 and browser tests run in GitHub Actions.",
+  "siteUrl": "https://dxbmark.github.io/icons/",
+  "tested": {
+    "node": "Node.js 22 (CI matrix also runs 24 and 26)",
+    "typescript": "TypeScript 7.0.2 (strict, Bundler and NodeNext)",
+    "frameworks": "React 19.3, Next.js 16.5.1, Vue 3.5, Nuxt 4.7, Svelte 5.60, SolidJS 1.9, Preact 11.3, Astro 7.4 and Angular 22.3 (Web Component)"
+  },
+  "frameworks": [
+    {
+      "name": "React 19",
+      "entry": "@dxbmark/icons",
+      "status": "Tested: server rendering, every component and variant, path imports"
+    },
+    {
+      "name": "Next.js 16.5 (App Router)",
+      "entry": "@dxbmark/icons",
+      "status": "Tested: production build, Server and Client Components"
+    },
+    {
+      "name": "Vue 3.5",
+      "entry": "@dxbmark/icons/vue",
+      "status": "Tested: server rendering"
+    },
+    {
+      "name": "Nuxt 4.7",
+      "entry": "@dxbmark/icons/vue",
+      "status": "Tested: static generation (nuxi generate)"
+    },
+    {
+      "name": "Svelte 5",
+      "entry": "@dxbmark/icons/svelte",
+      "status": "Tested: server and client compile, server rendering"
+    },
+    {
+      "name": "SolidJS 1.9",
+      "entry": "@dxbmark/icons/solid",
+      "status": "Tested: server compile and render"
+    },
+    {
+      "name": "Preact 11",
+      "entry": "@dxbmark/icons/preact",
+      "status": "Tested: render to string, accessible names"
+    },
+    {
+      "name": "Astro 7.4",
+      "entry": "@dxbmark/icons/astro",
+      "status": "Tested: production build, no client JavaScript"
+    },
+    {
+      "name": "Angular 22.3",
+      "entry": "@dxbmark/icons/element",
+      "status": "Tested: production build with the Web Component. No native Angular component yet"
+    },
+    {
+      "name": "Web Component",
+      "entry": "@dxbmark/icons/element",
+      "status": "Tested in jsdom and in the Angular build"
+    },
+    {
+      "name": "React Native",
+      "entry": "@dxbmark/icons/react-native",
+      "status": "Experimental. Not tested on a device. Not for production"
+    },
+    {
+      "name": "HTML, PHP, Laravel, WordPress",
+      "entry": "svg/*, sprite/*, tokens.css",
+      "status": "Generic SVG: file counts and contents tested. No JavaScript needed"
+    },
+    {
+      "name": "UltimaPress",
+      "entry": "svg/*, sprite/*",
+      "status": "Generic SVG files should work as in any HTML page. Not tested in UltimaPress"
+    }
+  ],
+  "coreCategories": [
+    [
+      "Software Engineering",
+      [
+        "IconDxSoftwareDevelopment",
+        "IconDxWebApplications",
+        "IconDxSaasPlatforms",
+        "IconDxMobileApplications",
+        "IconDxBusinessWebsites",
+        "IconDxContentManagement"
+      ]
+    ],
+    [
+      "AI and Automation",
+      [
+        "IconDxArtificialIntelligence",
+        "IconDxAiAgents",
+        "IconDxMcpIntegrations",
+        "IconDxApiDevelopment",
+        "IconDxBusinessAutomation",
+        "IconDxWorkflowManagement"
+      ]
+    ],
+    [
+      "Cloud and Infrastructure",
+      [
+        "IconDxCloudInfrastructure",
+        "IconDxWebHosting",
+        "IconDxManagedHosting",
+        "IconDxNetworking",
+        "IconDxContainers",
+        "IconDxDatabases"
+      ]
+    ],
+    [
+      "Business Systems",
+      [
+        "IconDxErp",
+        "IconDxCrm",
+        "IconDxCustomerPortals",
+        "IconDxDashboards",
+        "IconDxEcommerce",
+        "IconDxBusinessAnalytics"
+      ]
+    ],
+    [
+      "Security and Operations",
+      [
+        "IconDxCybersecurity",
+        "IconDxMonitoring",
+        "IconDxBackup",
+        "IconDxDisasterRecovery",
+        "IconDxDevOps",
+        "IconDxMaintenance"
+      ]
+    ],
+    [
+      "Professional Services",
+      [
+        "IconDxTechnicalConsulting",
+        "IconDxSystemArchitecture",
+        "IconDxSystemIntegration",
+        "IconDxTechnicalSupport",
+        "IconDxDocumentation",
+        "IconDxProjectManagement"
+      ]
+    ]
+  ],
+  "roadmap": [
+    "Browser, visual and accessibility tests in Chromium, Firefox and WebKit, run in GitHub Actions on every change.",
+    "A native Angular component.",
+    "React Native tested on iOS and Android devices.",
+    "Documentation site at icons.dxbmark.com."
+  ]
+}

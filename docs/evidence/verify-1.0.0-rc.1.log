@@ -1,0 +1,382 @@
+
+=== roles are current
+--> PASS
+
+=== build
+[build] outline 5543 filled 1373 duotone 5155 (two-colour 4017, tint 200, single-colour 938, brand excluded 388) core 36 aliases 67 lucide 194 react names 7019 data 6952
+tabler-outline 5543
+tabler-filled 1373
+--> PASS
+
+=== lint
+--> PASS
+
+=== format (Prettier, src)
+Checking formatting...
+All matched files use Prettier code style!
+--> PASS
+
+=== unit tests (all 7,019 components, all variants, renderer edge cases)
+
+ RUN  v5.1.2 /home/user/final/icons
+
+
+ Test Files  2 passed (2)
+      Tests  59 passed (59)
+   Start at  10:42:05
+   Duration  16.54s (transform 63%, import 30%, tests 7%)
+
+--> PASS
+
+=== visual regression (resvg, 1,350 renders)
+1350 renders, 0 baselines written, 1350 matched, 0 differ
+--> PASS
+
+=== pack
+dxbmark-icons-1.0.0-rc.1.tgz
+--> PASS
+
+=== publint
+Running publint v0.3.25 for @dxbmark/icons...
+Packing files with `npm pack`...
+Linting...
+All good!
+--> PASS
+
+=== are the types wrong
+
+@dxbmark/icons v1.0.0-rc.1
+
+ (ignoring resolutions: 'node10', 'node16-cjs')
+
+(ignored per resolution) ⚠️ A require call resolved to an ESM JavaScript file, which is an error in Node and some bundlers. CommonJS consumers will need to use a dynamic import. https://github.com/arethetypeswrong/arethetypeswrong.github.io/blob/main/docs/problems/CJSResolvesToESM.md
+
+(ignored per resolution) 💀 Import failed to resolve to type declarations or JavaScript files. https://github.com/arethetypeswrong/arethetypeswrong.github.io/blob/main/docs/problems/NoResolution.md
+
+
+"@dxbmark/icons"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 🟢 
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/react"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/core"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/outline"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/filled"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/icons/*"
+
+node16 (from ESM): (wildcard)
+bundler: (wildcard)
+node10: (ignored) (wildcard)
+node16 (from CJS): (ignored) (wildcard)
+
+***********************************
+
+"@dxbmark/icons/dx/*"
+
+node16 (from ESM): (wildcard)
+bundler: (wildcard)
+node10: (ignored) (wildcard)
+node16 (from CJS): (ignored) (wildcard)
+
+***********************************
+
+"@dxbmark/icons/lucide-compat"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/data"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/svg-string"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/vue"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/nuxt"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/preact"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/solid"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/react-native"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/element"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/metadata"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/metadata.json"
+
+node16 (from ESM): 🟢 (JSON)
+bundler: 🟢 (JSON)
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) 🟢 (JSON)
+
+***********************************
+
+"@dxbmark/icons/tokens"
+
+node16 (from ESM): 🟢 (ESM)
+bundler: 🟢 
+node10: (ignored) 💀 Resolution failed
+node16 (from CJS): (ignored) ⚠️ ESM (dynamic import only)
+
+***********************************
+
+"@dxbmark/icons/svg/*"
+
+node16 (from ESM): (wildcard)
+bundler: (wildcard)
+node10: (ignored) (wildcard)
+node16 (from CJS): (ignored) (wildcard)
+
+***********************************
+
+"@dxbmark/icons/sprite/*"
+
+node16 (from ESM): (wildcard)
+bundler: (wildcard)
+node10: (ignored) (wildcard)
+node16 (from CJS): (ignored) (wildcard)
+
+***********************************
+
+"@dxbmark/icons/iconify/*"
+
+node16 (from ESM): (wildcard)
+bundler: (wildcard)
+node10: (ignored) (wildcard)
+node16 (from CJS): (ignored) (wildcard)
+
+***********************************
+
+"@dxbmark/icons/package.json"
+
+node16 (from ESM): 🟢 (JSON)
+bundler: 🟢 (JSON)
+node10: (ignored) 🟢 (JSON)
+node16 (from CJS): (ignored) 🟢 (JSON)
+
+***********************************
+--> PASS
+
+=== workspace dependency audit
+found 0 vulnerabilities
+--> PASS
+
+=== tarball contents: no confidential, designer or rejected files
+--> PASS
+
+=== zero runtime dependencies
+--> PASS
+
+=== clean consumer without any framework
+PASS react not installed
+PASS toSvg outline
+PASS toSvg duotone
+PASS variantsOf
+PASS title escaped
+PASS svg file counts 5543 / 1373 / 5155 / 72
+PASS dxbmark sprite 36 symbols
+PASS duotone sprite 5155 symbols
+PASS iconify outline 5543
+PASS metadata + tokens
+PASS tokens.css
+
+11/11 passed
+--> PASS
+
+=== no Tabler or Lucide installed in React consumer
+--> PASS
+
+=== React SSR consumer
+PASS outline default render 
+PASS size, color, strokeWidth 
+PASS absoluteStrokeWidth 
+PASS title gives role=img 
+PASS aria-label gives role=img, no aria-hidden 
+PASS className merges 
+PASS duotone on Tabler icon: navy default secondary orange 
+PASS duotone custom colours 
+PASS duotone monochrome: secondary = primary 
+PASS filled component 
+PASS brand icon: duotone unsupported -> outline + warning 
+PASS variants listed on component 
+PASS IconProvider sets duotone for a subtree, brand icon stays quiet 
+PASS DxIcon renders data objects 
+PASS IconDx core duotone 
+PASS deprecated alias renders target 
+PASS Lucide Activity + ActivityIcon 
+PASS Lucide Globe -> world 
+PASS Lucide X and XIcon -> IconX 
+PASS Lucide Workflow -> IconDxWorkflowManagement 
+PASS ref forwarded 
+PASS metadata counts 
+PASS no signature variant anywhere in metadata 
+PASS every metadata icon is exported 
+PASS every Core icon exported 
+PASS path imports render the same as named imports 
+PASS CSS-length size with absoluteStrokeWidth stays well formed 
+
+27/27 passed
+--> PASS
+
+=== TypeScript strict, moduleResolution Bundler
+--> PASS
+
+=== TypeScript strict, moduleResolution NodeNext
+--> PASS
+
+=== native framework adapters
+PASS vue: duotone SSR 
+PASS vue: same paths as core renderer 
+PASS vue: brand falls back to outline 
+PASS preact: duotone render + aria-label 
+PASS preact: same paths as core renderer 
+PASS svelte 5: compile + SSR duotone 
+PASS svelte 5: same paths as core renderer 
+PASS svelte 5: client compile 
+PASS solid: SSR duotone 
+PASS solid: same paths as core renderer 
+PASS solid: precompiled DOM build shipped 
+PASS element: renders registered icons 
+PASS element: re-renders on attribute change 
+PASS react-native (mock): camelCase props, colours, size 
+PASS astro: component file imports core toSvg 
+
+15/15 passed
+--> PASS
+
+=== offline rendering (no network needed at runtime)
+--> PASS
+
+=== explorer build + behaviour + axe
+PASS no script errors 
+PASS loads full catalogue (6,952 items) 
+PASS virtualised: only a few rows rendered 
+PASS facts show counts 
+PASS duotone collection count 5,155 
+PASS duotone cells use orange 
+PASS filled collection 1,373 
+PASS core collection 36 
+PASS lucide collection 
+PASS search "server-c" finds IconServerCog 
+PASS Lucide name search finds IconWorld 
+PASS category filter Brand 388 outline + filled 
+PASS arrow key moves focus 
+PASS roving tabindex: one cell tabbable 
+PASS detail opens with focus on Close 
+PASS detail shows preview, variants, provenance 
+PASS React code 
+PASS Vue code 
+PASS HTML/PHP code 
+PASS Escape closes and returns focus 
+PASS axe-core: no WCAG 2.1 A/AA or best-practice violations (contrast checked separately) 
+
+21/21 passed
+--> PASS
+
+SUMMARY: 20 passed, 0 failed
+verify exit 0

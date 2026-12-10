@@ -1,0 +1,36 @@
+name: Icon request
+description: Ask for a new DXBMARK icon or a duotone version of an existing one.
+labels: [icon request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the catalogue first. The package already contains every Tabler outline and filled icon.
+        We do not add, recolour or redraw third-party brand logos.
+  - type: input
+    id: concept
+    attributes:
+      label: What should the icon represent?
+      placeholder: "e.g. load balancer"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request type
+      options:
+        - New DXBMARK icon
+        - Duotone version of an existing icon
+        - Better colour roles for an existing duotone icon
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Where will you use it?
+      description: Product interface, website, presentation, documentation.
+  - type: textarea
+    id: refs
+    attributes:
+      label: Similar icons or references
+      description: Names of existing icons that come close, or a sketch.

@@ -1,0 +1,96 @@
+name: Release (staged)
+
+# Submits a release to npm's staging area with Trusted Publishing (OIDC). Nothing becomes
+# public until a maintainer approves the staged version on npmjs.com or with
+# `npm stage approve <stage-id>`, with 2FA. No npm token is stored in this repository.
+#
+# Gate: every CI check (all Node versions, browser and accessibility tests) runs on the
+# tagged commit. The tarball that passed verify.sh is uploaded once and that exact file,
+# checked by SHA-256, is what gets staged. Nothing is rebuilt in the publishing job.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    name: Build and test the release tarball
+    needs: checks
+    runs-on: ubuntu-24.04
+    outputs:
+      sha256: ${{ steps.sum.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: node scripts/check-release-readiness.mjs
+      - name: Check the tag matches the package version and the package is marked for release
+        run: |
+          VERSION=$(node -p "require('./package/package.json').version")
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match package version $VERSION"; exit 1; }
+          node -e "const p=require('./package/package.json'); if (p.private) { console.error('package/package.json is private. Remove private only in an approved release PR.'); process.exit(1) }"
+          ! grep -q '^DRAFT' package/LICENSE
+      - run: bash scripts/verify.sh "$RUNNER_TEMP/verify"
+      - id: sum
+        run: |
+          cd package && TGZ=$(ls *.tgz) && sha256sum "$TGZ" | tee "$TGZ.sha256"
+          echo "sha256=$(cut -d' ' -f1 "$TGZ.sha256")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-tarball
+          path: |
+            package/*.tgz
+            package/*.tgz.sha256
+          retention-days: 30
+
+  stage:
+    name: Stage on npm
+    needs: package
+    runs-on: ubuntu-24.04
+    # Protected environment: a maintainer approves the job before it runs.
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-tarball
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # Pinned npm version. Staged publishing needs npm 11.15.0 or later.
+      - name: Use an npm CLI that supports staged publishing
+        run: npm install -g npm@11.21.3
+      - name: Verify the tested tarball, unpack it unchanged
+        env:
+          EXPECTED_SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          TGZ=$(ls *.tgz)
+          test "$(sha256sum "$TGZ" | cut -d' ' -f1)" = "$EXPECTED_SHA256"
+          sha256sum -c "$TGZ.sha256"
+          mkdir tested && tar -xzf "$TGZ" -C tested
+          node -e "const p=require('./tested/package/package.json'); if (p.private || 'v'+p.version !== process.env.GITHUB_REF_NAME) process.exit(1)"
+      - name: Submit the tested files to the npm staging area
+        working-directory: tested/package
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
+          npm stage publish --ignore-scripts --provenance --tag "$TAG"

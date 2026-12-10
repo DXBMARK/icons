@@ -1,0 +1,170 @@
+{
+  "name": "@dxbmark/icons",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "description": "DXBMARK icon system: the complete Tabler Icons 3.56.0 catalogue in Technology Outline, Premium Duotone and upstream Filled, plus DXBMARK Core, in one self-contained package.",
+  "homepage": "https://dxbmark.github.io/icons/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DXBMARK/icons.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DXBMARK/icons/issues",
+    "email": "support@dxbmark.com"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "DXBMARK LLC",
+    "email": "info@dxbmark.com",
+    "url": "https://www.dxbmark.com"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css",
+    "./dist/esm/element/index.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "./dist/esm/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/esm/index.js"
+    },
+    "./react": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/esm/index.js"
+    },
+    "./core": {
+      "types": "./dist/types/core.d.ts",
+      "default": "./dist/esm/core.js"
+    },
+    "./outline": {
+      "types": "./dist/types/outline.d.ts",
+      "default": "./dist/esm/outline.js"
+    },
+    "./filled": {
+      "types": "./dist/types/filled.d.ts",
+      "default": "./dist/esm/filled.js"
+    },
+    "./icons/*": {
+      "types": "./dist/types/single.d.ts",
+      "default": "./dist/esm/icons/*.js"
+    },
+    "./dx/*": {
+      "types": "./dist/types/single.d.ts",
+      "default": "./dist/esm/dx/*.js"
+    },
+    "./lucide-compat": {
+      "types": "./dist/types/lucide-compat.d.ts",
+      "default": "./dist/esm/lucide-compat.js"
+    },
+    "./data": {
+      "types": "./dist/types/data-index.d.ts",
+      "default": "./dist/esm/data.js"
+    },
+    "./svg-string": {
+      "types": "./dist/types/svg-string.d.ts",
+      "default": "./dist/esm/core/render.js"
+    },
+    "./vue": {
+      "types": "./dist/types/vue.d.ts",
+      "default": "./dist/esm/vue/index.js"
+    },
+    "./nuxt": {
+      "types": "./dist/types/vue.d.ts",
+      "default": "./dist/esm/vue/index.js"
+    },
+    "./preact": {
+      "types": "./dist/types/preact.d.ts",
+      "default": "./dist/esm/preact/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/types/svelte.d.ts",
+      "svelte": "./dist/esm/svelte/index.js",
+      "default": "./dist/esm/svelte/index.js"
+    },
+    "./solid": {
+      "types": "./dist/types/solid.d.ts",
+      "solid": "./dist/esm/solid/index.jsx",
+      "default": "./dist/esm/solid/index.js"
+    },
+    "./react-native": {
+      "types": "./dist/types/react-native.d.ts",
+      "default": "./dist/esm/react-native/index.js"
+    },
+    "./element": {
+      "types": "./dist/types/element.d.ts",
+      "default": "./dist/esm/element/index.js"
+    },
+    "./astro": "./dist/esm/astro/DxIcon.astro",
+    "./metadata": {
+      "types": "./dist/types/metadata.d.ts",
+      "default": "./dist/esm/metadata.js"
+    },
+    "./metadata.json": "./dist/metadata/icons.json",
+    "./tokens": {
+      "types": "./dist/types/tokens.d.ts",
+      "default": "./dist/esm/tokens.js"
+    },
+    "./tokens.css": "./dist/tokens/tokens.css",
+    "./svg/*": "./dist/svg/*",
+    "./sprite/*": "./dist/sprite/*",
+    "./iconify/*": "./dist/iconify/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "PROVENANCE.json",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3",
+    "svelte": ">=5",
+    "solid-js": ">=1.8",
+    "preact": ">=10",
+    "react-native-svg": ">=13"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "preact": {
+      "optional": true
+    },
+    "react-native-svg": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "icons",
+    "svg",
+    "react",
+    "vue",
+    "svelte",
+    "solid",
+    "preact",
+    "react-native",
+    "web-components",
+    "astro",
+    "duotone",
+    "tabler",
+    "dxbmark"
+  ]
+}

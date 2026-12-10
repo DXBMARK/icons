@@ -1,0 +1,27 @@
+{
+  "generated": "2026-12-10",
+  "package": "1.0.0-rc.1",
+  "upstream": {
+    "package": "@tabler/icons",
+    "version": "3.56.0",
+    "licence": "MIT",
+    "resolved": "https://registry.npmjs.org/@tabler/icons/-/icons-3.56.0.tgz",
+    "integrity": "sha512-kQ5lou/qy7PxE6DekLxGWC/DV9F2OXEwDBQ/RhSc7NbB/XvZijZBLFGLHvPJRcKabqjKgCkR3VhbasZe1eaM9w=="
+  },
+  "files": {
+    "icons.json": "2b77cbbb6edc41fc9551d95bf8750bfcb08e202b706311c62f91f1babf7053e7",
+    "tabler-nodes-outline.json": "ffbe8d691e1b25334483e52b2354f65561e3111e6bb7a55e41d7e3b22e762395",
+    "tabler-nodes-filled.json": "f9ae05ab642643c7ba27301903baa263efde7363682c80afdeb5c34b9c858572",
+    "roles.generated.json": "d84ad644a7784be8734ce53026794a5c28067c00c2119dd2447d9ee4f731d52b"
+  },
+  "classes": {
+    "unmodified-tabler (outline + filled)": 6916,
+    "tabler-geometry-with-dxbmark-colour-roles (duotone)": 5155,
+    "dxbmark-core (tabler geometry, manual colour roles)": 36,
+    "original-dxbmark-geometry": 0,
+    "third-party-brand-marks (not recoloured)": 388,
+    "compatibility-aliases": 261,
+    "designer-files-2025": "excluded",
+    "rejected-design-samples": "excluded (private history only)"
+  }
+}

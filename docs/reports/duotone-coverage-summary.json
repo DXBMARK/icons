@@ -1,0 +1,325 @@
+{
+  "tabler": "3.56.0",
+  "totals": {
+    "eligible": 5155,
+    "twoColour": 4017,
+    "tintOnly": 200,
+    "singleColourAlternative": 938,
+    "excludedBrand": 388,
+    "classes": {
+      "detail": 608,
+      "marker": 340,
+      "off-slash": 516,
+      "mono": 776,
+      "dot": 193,
+      "content": 1060,
+      "modifier": 1296,
+      "uniform-mono": 162,
+      "tint": 200,
+      "brand-excluded": 388,
+      "manual": 4
+    }
+  },
+  "byClass": {
+    "detail": 608,
+    "marker": 340,
+    "off-slash": 516,
+    "mono": 776,
+    "dot": 193,
+    "content": 1060,
+    "modifier": 1296,
+    "uniform-mono": 162,
+    "tint": 200,
+    "brand-excluded": 388,
+    "manual": 4
+  },
+  "byCategory": {
+    "Development": {
+      "total": 73,
+      "two": 59,
+      "tint": 2,
+      "single": 12,
+      "excluded": 0
+    },
+    "Text": {
+      "total": 220,
+      "two": 103,
+      "tint": 4,
+      "single": 113,
+      "excluded": 0
+    },
+    "Math": {
+      "total": 104,
+      "two": 28,
+      "tint": 13,
+      "single": 63,
+      "excluded": 0
+    },
+    "Devices": {
+      "total": 392,
+      "two": 367,
+      "tint": 11,
+      "single": 14,
+      "excluded": 0
+    },
+    "Health": {
+      "total": 92,
+      "two": 86,
+      "tint": 0,
+      "single": 6,
+      "excluded": 0
+    },
+    "Nature": {
+      "total": 51,
+      "two": 45,
+      "tint": 1,
+      "single": 5,
+      "excluded": 0
+    },
+    "Sport": {
+      "total": 78,
+      "two": 72,
+      "tint": 3,
+      "single": 3,
+      "excluded": 0
+    },
+    "Design": {
+      "total": 371,
+      "two": 275,
+      "tint": 33,
+      "single": 63,
+      "excluded": 0
+    },
+    "System": {
+      "total": 737,
+      "two": 657,
+      "tint": 14,
+      "single": 66,
+      "excluded": 0
+    },
+    "Communication": {
+      "total": 133,
+      "two": 130,
+      "tint": 3,
+      "single": 0,
+      "excluded": 0
+    },
+    "Vehicles": {
+      "total": 102,
+      "two": 94,
+      "tint": 2,
+      "single": 6,
+      "excluded": 0
+    },
+    "Map": {
+      "total": 293,
+      "two": 269,
+      "tint": 5,
+      "single": 19,
+      "excluded": 0
+    },
+    "Media": {
+      "total": 171,
+      "two": 153,
+      "tint": 6,
+      "single": 12,
+      "excluded": 0
+    },
+    "Letters": {
+      "total": 214,
+      "two": 115,
+      "tint": 3,
+      "single": 96,
+      "excluded": 0
+    },
+    "Symbols": {
+      "total": 37,
+      "two": 29,
+      "tint": 1,
+      "single": 7,
+      "excluded": 0
+    },
+    "Photography": {
+      "total": 52,
+      "two": 45,
+      "tint": 5,
+      "single": 2,
+      "excluded": 0
+    },
+    "Food": {
+      "total": 98,
+      "two": 79,
+      "tint": 14,
+      "single": 5,
+      "excluded": 0
+    },
+    "Games": {
+      "total": 54,
+      "two": 51,
+      "tint": 2,
+      "single": 1,
+      "excluded": 0
+    },
+    "Document": {
+      "total": 250,
+      "two": 241,
+      "tint": 3,
+      "single": 6,
+      "excluded": 0
+    },
+    "Buildings": {
+      "total": 126,
+      "two": 119,
+      "tint": 2,
+      "single": 5,
+      "excluded": 0
+    },
+    "Arrows": {
+      "total": 339,
+      "two": 143,
+      "tint": 9,
+      "single": 187,
+      "excluded": 0
+    },
+    "Badges": {
+      "total": 24,
+      "two": 20,
+      "tint": 2,
+      "single": 2,
+      "excluded": 0
+    },
+    "E-commerce": {
+      "total": 229,
+      "two": 225,
+      "tint": 1,
+      "single": 3,
+      "excluded": 0
+    },
+    "Animals": {
+      "total": 19,
+      "two": 18,
+      "tint": 1,
+      "single": 0,
+      "excluded": 0
+    },
+    "Computers": {
+      "total": 44,
+      "two": 35,
+      "tint": 0,
+      "single": 9,
+      "excluded": 0
+    },
+    "Laundry": {
+      "total": 40,
+      "two": 36,
+      "tint": 3,
+      "single": 1,
+      "excluded": 0
+    },
+    "Extensions": {
+      "total": 13,
+      "two": 5,
+      "tint": 0,
+      "single": 8,
+      "excluded": 0
+    },
+    "Shapes": {
+      "total": 190,
+      "two": 141,
+      "tint": 30,
+      "single": 19,
+      "excluded": 0
+    },
+    "Numbers": {
+      "total": 197,
+      "two": 73,
+      "tint": 1,
+      "single": 123,
+      "excluded": 0
+    },
+    "Brand": {
+      "total": 388,
+      "two": 0,
+      "tint": 0,
+      "single": 0,
+      "excluded": 388
+    },
+    "Charts": {
+      "total": 40,
+      "two": 32,
+      "tint": 2,
+      "single": 6,
+      "excluded": 0
+    },
+    "Electrical": {
+      "total": 23,
+      "two": 20,
+      "tint": 0,
+      "single": 3,
+      "excluded": 0
+    },
+    "Weather": {
+      "total": 74,
+      "two": 64,
+      "tint": 3,
+      "single": 7,
+      "excluded": 0
+    },
+    "Database": {
+      "total": 65,
+      "two": 64,
+      "tint": 1,
+      "single": 0,
+      "excluded": 0
+    },
+    "Currencies": {
+      "total": 76,
+      "two": 23,
+      "tint": 4,
+      "single": 49,
+      "excluded": 0
+    },
+    "Gender": {
+      "total": 20,
+      "two": 6,
+      "tint": 11,
+      "single": 3,
+      "excluded": 0
+    },
+    "Version control": {
+      "total": 20,
+      "two": 17,
+      "tint": 0,
+      "single": 3,
+      "excluded": 0
+    },
+    "Gestures": {
+      "total": 17,
+      "two": 17,
+      "tint": 0,
+      "single": 0,
+      "excluded": 0
+    },
+    "Logic": {
+      "total": 8,
+      "two": 4,
+      "tint": 4,
+      "single": 0,
+      "excluded": 0
+    },
+    "Mood": {
+      "total": 57,
+      "two": 55,
+      "tint": 0,
+      "single": 2,
+      "excluded": 0
+    },
+    "Zodiac": {
+      "total": 12,
+      "two": 2,
+      "tint": 1,
+      "single": 9,
+      "excluded": 0
+    }
+  }
+}

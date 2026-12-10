@@ -1,0 +1,10 @@
+{
+  "tool": "axe-core 4.14.1",
+  "url": "explorer (jsdom)",
+  "passes": 37,
+  "violations": [],
+  "incomplete": [
+    "landmark-one-main",
+    "page-has-heading-one"
+  ]
+}

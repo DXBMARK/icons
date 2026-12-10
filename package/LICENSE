@@ -1,0 +1,43 @@
+MIT License
+
+Copyright (c) 2026 DXBMARK LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+What this licence covers
+
+The MIT licence above applies to:
+
+  - the library source code, build scripts, tests and documentation;
+  - the generated components, SVG files, sprites, metadata and tokens;
+  - the DXBMARK Core icon artwork (components named IconDx*, files named dx-*);
+  - the Premium Duotone colour-role assignments applied to icon artwork.
+
+Icon artwork that comes from Tabler Icons remains under its own MIT licence,
+Copyright (c) 2020-2026 Paweł Kuna. Its full notice is in
+THIRD_PARTY_NOTICES.md and must be kept with any copy of that artwork.
+
+What this licence does not cover
+
+This licence does not grant any right to the DXBMARK name, the DXBMARK
+company logo, the DXBMARK Brand Book or any other DXBMARK corporate brand
+material, none of which are included in this repository. Third-party brand
+icons in the Tabler catalogue depict trademarks of their owners. The MIT
+licence covers the drawings only, not the trademarks.

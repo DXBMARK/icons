@@ -1,0 +1,13 @@
+node_modules/
+package/dist/
+*.tgz
+samples-out/
+site/
+explorer-out/
+storybook-static/
+tests/visual/output/
+review/
+storybook/node_modules/
+tests/playwright/report/
+tests/playwright/test-results/
+test-results/

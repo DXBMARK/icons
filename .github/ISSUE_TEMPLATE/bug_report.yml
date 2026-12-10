@@ -1,0 +1,48 @@
+name: Bug report
+description: Something renders wrongly, a type is missing or an import fails.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for the report. Please check the existing issues first.
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: "e.g. 0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: entry
+    attributes:
+      label: How do you use the icons?
+      options:
+        - React components
+        - Plain SVG files
+        - SVG sprite
+        - Iconify JSON
+        - Lucide compatibility
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: icon
+    attributes:
+      label: Icon name(s)
+      placeholder: "e.g. IconDxManagedHosting, server"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps or code to reproduce
+      render: jsx
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "e.g. React 19, Next.js 16, Node 22, Chrome 140"
