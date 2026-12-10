@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 60
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      # Firefox refuses to start when HOME belongs to another user inside the container.
+      HOME: /root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

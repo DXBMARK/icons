@@ -14,6 +14,10 @@ updates:
     ignore:
       # The Tabler upstream is pinned on purpose. Upgrades follow docs/upstream-sync.md.
       - dependency-name: "@tabler/*"
+      # Major versions of build and test tools change behaviour the adapters are tested against
+      # (for example Babel 8 with babel-preset-solid). They are upgraded by hand with the full CI.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies]
 
   - package-ecosystem: github-actions
