@@ -1,0 +1,13 @@
+{
+  "name": "dxbmark-icons-lighthouse",
+  "private": true,
+  "description": "Lighthouse audit of the built documentation site. Installed only by the full-validation browser job.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "devDependencies": {
+    "lighthouse": "13.8.0"
+  }
+}

@@ -386,7 +386,7 @@ fs.writeFileSync(
   `# Third-party notices\n\n## Tabler Icons ${PINNED}\n\nSource: ${lock.resolved}\nIntegrity: ${lock.integrity}\n\nUsed for: all icon geometry in this package. Outline and filled icons are unmodified Tabler drawings. Duotone icons and DXBMARK Core icons use the same Tabler geometry with DXBMARK colour roles applied; no path was redrawn. DXBMARK does not claim exclusive ownership of any Tabler-derived drawing.\n\n\`\`\`\n${licence.trim()}\n\`\`\`\n\n## Brand icons\n\n${counts.trademarkIcons} icons (Tabler category "Brand") depict third-party trademarks. The MIT licence covers the drawings, not the trademarks. They are shipped in outline and filled form only: DXBMARK does not recolour them. Use them only to refer to the named product or company.\n\n## Framework adapter references\n\nThe Vue, Svelte, Solid, Preact and React Native adapters were written for this package. They follow the public component APIs of the official Tabler framework packages (MIT) for naming and props; no Tabler adapter source code is copied.\n`,
 );
 const prov = {
-  generated: new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000 || Date.now()).toISOString().slice(0, 10),
+  generated: new Date((Number(process.env.SOURCE_DATE_EPOCH) || 1796860800) * 1000).toISOString().slice(0, 10),
   package: VERSION,
   upstream: metadata.upstream,
   files: {

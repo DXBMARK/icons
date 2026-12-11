@@ -6,6 +6,7 @@ export default defineConfig({
   reporter: [
     ['html', { outputFolder: 'report', open: 'never' }],
     ['json', { outputFile: 'report/results.json' }],
+    ['list'],
   ],
   snapshotPathTemplate: '{testDir}/snapshots/{projectName}/{arg}{ext}',
   webServer: [
