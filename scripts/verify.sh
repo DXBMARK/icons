@@ -27,7 +27,7 @@ for d in none react fw; do echo '{"private":true,"type":"module"}' > "$W/$d/pack
 ( cd "$W/none" && npm i --ignore-scripts --no-audit --no-fund "$TGZ" >/dev/null 2>&1 )
 ( cd "$W/react" && npm i --ignore-scripts --no-audit --no-fund "$TGZ" react@19.3.1 react-dom@19.3.1 typescript@7.0.2 @types/react >/dev/null 2>&1 )
 ( cd "$W/fw" && npm i --ignore-scripts --no-audit --no-fund "$TGZ" vue@3.5.47 svelte@5.60.2 preact@11.3.0 preact-render-to-string@6.8.4 solid-js@1.9.20 @babel/core babel-preset-solid jsdom@31.0.1 react@19.3.1 react-dom@19.3.1 >/dev/null 2>&1 )
-cp tests/acceptance/none.mjs "$W/none/"; cp tests/acceptance/react-ssr.mjs tests/acceptance/types.tsx "$W/react/"; cp tests/acceptance/frameworks.mjs "$W/fw/"
+cp tests/acceptance/none.mjs "$W/none/"; cp tests/acceptance/react-ssr.mjs tests/acceptance/types.tsx "$W/react/"; cp tests/acceptance/frameworks.mjs tests/acceptance/normalise.mjs "$W/fw/"
 step "clean consumer without any framework" bash -c "cd '$W/none' && node none.mjs"
 step "no Tabler or Lucide installed in React consumer" bash -c "! ls '$W/react/node_modules' | grep -i -E 'tabler|lucide'"
 step "React SSR consumer" bash -c "cd '$W/react' && node react-ssr.mjs 2>/dev/null"

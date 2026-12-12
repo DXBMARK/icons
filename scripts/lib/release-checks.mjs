@@ -17,6 +17,7 @@
 // owner checks the staging queue before approving the npm-release environment.
 
 import { createHash } from 'node:crypto';
+import { npmRegistryPath } from './encoding.mjs';
 
 export const PACKAGE = '@dxbmark/icons';
 export const REPOSITORY = 'DXBMARK/icons';
@@ -115,9 +116,12 @@ export function wellFormedProblem(doc) {
   return '';
 }
 
+/** URL of this package's document on the official registry: @dxbmark%2Ficons. */
+export const registryUrl = (name = PACKAGE) => `${REGISTRY}${npmRegistryPath(name)}`;
+
 /** Asks the official npm registry once. No retry: an ambiguous answer stops the release. */
 export async function registryState(version, { fetchImpl = fetch, timeoutMs = 15000 } = {}) {
-  const url = `${REGISTRY}${PACKAGE.replace('/', '%2F')}`;
+  const url = registryUrl();
   try {
     const res = await fetchImpl(url, {
       headers: { accept: 'application/json', 'cache-control': 'no-cache' },

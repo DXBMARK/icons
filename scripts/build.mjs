@@ -7,6 +7,7 @@ import { transformSync } from '@babel/core';
 import { CORE } from '../sources/dxbmark/core.mjs';
 import { LUCIDE_MAP } from '../sources/compat/lucide-map.mjs';
 import { toSvg } from '../src/core/render.js';
+import { replaceOnce } from './lib/encoding.mjs';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PKG = path.join(ROOT, 'package');
 const DIST = path.join(PKG, 'dist');
@@ -144,14 +145,19 @@ const W = (rel, s) => {
 };
 const HDR = `/* @dxbmark/icons ${VERSION}. MIT. Icon geometry: Tabler Icons ${PINNED} (MIT, Copyright (c) 2020-2026 Pawel Kuna). */\n`;
 const J = (x) => JSON.stringify(x);
+const requireCoreImport = (name, src) => {
+  if (!/from '\.\.\/core\/render\.js';/.test(src))
+    throw new Error(`Adapter ${name} no longer imports '../core/render.js': check the dist layout`);
+  return src;
+};
 W(`${ESM}/core/render.js`, fs.readFileSync(path.join(ROOT, 'src/core/render.js'), 'utf8'));
 W(`${ESM}/react/runtime.js`, fs.readFileSync(path.join(ROOT, 'src/adapters/react.js'), 'utf8'));
 for (const a of ['vue', 'preact', 'react-native', 'element'])
   W(
     `${ESM}/${a}/index.js`,
-    fs
-      .readFileSync(path.join(ROOT, `src/adapters/${a}.js`), 'utf8')
-      .replace('"../core/render.js"', '"../core/render.js"'),
+    // Copied unchanged: dist/esm/<adapter>/index.js sits beside dist/esm/core/, so the adapters'
+    // own "../core/render.js" import is already correct. Fail if that import ever changes.
+    requireCoreImport(a, fs.readFileSync(path.join(ROOT, `src/adapters/${a}.js`), 'utf8')),
   );
 W(`${ESM}/svelte/DxIcon.svelte`, fs.readFileSync(path.join(ROOT, 'src/adapters/svelte/DxIcon.svelte'), 'utf8'));
 W(`${ESM}/svelte/index.js`, fs.readFileSync(path.join(ROOT, 'src/adapters/svelte/index.js'), 'utf8'));
@@ -347,14 +353,15 @@ for (const f of fs.readdirSync(path.join(ROOT, 'src/types')))
 const imp = `import type { DxIcon, IconData } from './base.js';\nexport type { DxIcon, DxIconProps, IconProps, Icon, IconData, Variant, IconDefaults } from './base.js';\nexport { createIcon, DxIcon as DxIconComponent, IconProvider, IconContext, DXBMARK_NAVY, DXBMARK_ORANGE } from './base.js';\n`;
 W(
   'types/index.d.ts',
-  imp
-    .replace(', DxIcon as DxIconComponent', '')
-    .replace('export { createIcon,', 'export { createIcon, DxIcon,')
-    .replace(
+  [
+    [', DxIcon as DxIconComponent', ''],
+    ['export { createIcon,', 'export { createIcon, DxIcon,'],
+    [
       "import type { DxIcon, IconData } from './base.js';",
       "import type { DxIcon as DxIconType, IconData } from './base.js';",
-    )
-    .replace('export type { DxIcon, ', 'export type { ') +
+    ],
+    ['export type { DxIcon, ', 'export type { '],
+  ].reduce((s, [from, to]) => replaceOnce(s, from, to, 'types/index.d.ts'), imp) +
     [...dts.outline, ...dts.filled, ...dts.alias, ...dts.core].join('\n').replace(/: DxIcon</g, ': DxIconType<') +
     '\n',
 );
