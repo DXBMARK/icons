@@ -19,45 +19,176 @@ const ready = async (page) => {
 };
 
 test.describe('landing page', () => {
+  const home = async (page) => {
+    await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  };
   test('loads, links resolve under /icons/ and at the root', async ({ page, request }) => {
     for (const base of ['http://127.0.0.1:4301/icons/', 'http://127.0.0.1:4302/']) {
       await page.goto(base);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      for (const href of await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+      for (const href of await page.locator('a[href], link[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
         if (/^(https?:|mailto:|tel:|#)/.test(href)) continue;
         expect((await request.get(new URL(href, base).href)).status(), href).toBe(200);
       }
     }
-  });
-  test('accessibility (axe, WCAG 2.2 AA tags)', async ({ page }) => {
+  }); // prettier-ignore
+  test('search engines: https canonical, social card, sitemap and robots, nothing marked as a preview', async ({ page, request }) => {
     await page.goto('./');
-    const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-    expect(r.violations).toEqual([]);
+    const head = page.locator('head');
+    await expect(head.locator('link[rel=canonical]')).toHaveAttribute('href', /^https:\/\//);
+    await expect(head.locator('meta[property="og:url"]')).toHaveAttribute('content', /^https:\/\//);
+    await expect(head.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https:\/\/.+social-preview\.png$/);
+    await expect(head.locator('meta[name=robots]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/design review|not a production/i);
+    for (const f of ['sitemap.xml', 'robots.txt']) {
+      const body = await (await request.get(f)).text();
+      expect(body, f).toContain('https://');
+      expect(body, f).not.toContain('http://icons');
+    }
+    for (const f of ['favicon.ico', 'apple-touch-icon.png', 'assets/motion.js', 'assets/motion-LICENSE.md'])
+      expect((await request.get(f)).status(), f).toBe(200);
+  }); // prettier-ignore
+  test('accessibility (axe, WCAG 2.2 AA tags), light and dark', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
+      await home(page);
+      const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      expect(r.violations, theme).toEqual([]);
+    }
   });
   test('visual', async ({ page }) => {
-    await page.goto('./');
+    await home(page);
     await expect(page).toHaveScreenshot('landing.png', { fullPage: true });
   });
-  test('theme toggle, framework tabs and colour playground', async ({ page }) => {
+  test('theme: light by default even when the system is dark, dark is remembered and shared with the Explorer', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     const theme = page.locator('#theme');
+    await expect(theme).toHaveAttribute('aria-pressed', 'false');
     await theme.click();
-    const first = await page.locator('html').getAttribute('data-theme');
-    expect(['light', 'dark']).toContain(first);
-    await theme.click();
-    expect(await page.locator('html').getAttribute('data-theme')).not.toBe(first);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(theme).toHaveAttribute('aria-label', 'Switch to light theme');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.goto('explorer/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  }); // prettier-ignore
+  test('framework tabs: keyboard, panel and copy', async ({ page }) => {
+    await home(page);
     const tabs = page.getByRole('tab');
     await tabs.first().focus();
     await page.keyboard.press('ArrowRight');
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#panel-next')).toBeVisible();
     await expect(page.locator('#panel-react')).toBeHidden();
-    await page.locator('#pg-p').fill('#123456');
-    await expect(page.locator('#pg-code')).toContainText('primaryColor="#123456"');
-    await page.locator('#pg-reset').click();
-    await expect(page.locator('#pg-code')).toContainText('primaryColor="#0A1F46"');
+    await page.keyboard.press('End');
+    await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#code-filename')).toHaveText('render.mjs');
   });
-
+  test('hero search and suggestions carry the query into the library', async ({ page }) => {
+    await home(page);
+    await page.locator('#hero-search').fill('cloud upload');
+    await page.locator('#hero-search').press('Enter');
+    await expect(page.locator('#search')).toHaveValue('cloud upload');
+    await expect(page.locator('#icon-grid .icon-tile[data-id="cloud-upload"]')).toBeVisible();
+    await page.locator('[data-query="Security"]').click();
+    await expect(page.locator('#search')).toHaveValue('Security');
+    await expect(page.locator('#result-count')).not.toHaveText(/^0 /);
+    // Lucide and old upstream names find their icons.
+    await page.locator('#search').fill('ActivityIcon');
+    await expect(page.locator('#icon-grid .icon-tile[data-id="activity"]')).toBeVisible();
+  });
+  test('search text is never treated as markup', async ({ page }) => {
+    let dialog = false;
+    page.on('dialog', (d) => ((dialog = true), d.dismiss()));
+    await home(page);
+    for (const q of ['<img src=x onerror=alert(1)>', '"><svg onload=alert(1)>', "'); alert(1); ('"]) {
+      await page.locator('#search').fill(q);
+      await expect(page.locator('#result-count')).toHaveText('0 entries');
+      await expect(page.locator('#icon-grid img, #icon-grid [onerror], #icon-grid [onload]')).toHaveCount(0);
+    }
+    expect(dialog).toBe(false);
+  });
+  test('icon fields, collections and Core domains open the library', async ({ page }) => {
+    await home(page);
+    // Phones show a shorter icon field, so take the first glyph that is on screen.
+    const glyph = page.locator('.field-glyph:visible').first();
+    const id = await glyph.getAttribute('data-field-icon');
+    await glyph.click();
+    await expect(page.locator('#selected-meta')).toContainText(`/ ${id}`);
+    await page.locator('[data-browse="filled"]').first().click();
+    await expect(page.locator('[data-filter="filled"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#result-count')).toHaveText(`${n(meta.counts.filled)} entries`);
+    await page.locator('.domain').first().click();
+    await expect(page.locator('[data-filter="core"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#result-count')).toHaveText('6 entries');
+  });
+  test('inspector: variants, colours, contrast warning, and every export agrees', async ({ page }) => {
+    await home(page);
+    await page.locator('#search').fill('rocket');
+    await page.locator('.icon-tile[data-id="rocket"]').click();
+    await page.locator('[data-variant="duotone"]').click();
+    await page.locator('#primary').fill('#123456');
+    await expect(page.locator('#component-label')).toHaveText('IconRocket');
+    const shown = await page.locator('#preview-svg').innerHTML();
+    expect(shown).toContain('#123456');
+    await page.locator('#primary').fill('#ffffff');
+    await expect(page.locator('#contrast-warning')).toBeVisible();
+    await page.locator('#reset-colours').click();
+    await expect(page.locator('#contrast-warning')).toBeHidden();
+    const preview = await page.locator('#preview-svg').innerHTML();
+    const [svgDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#download-svg').click()]);
+    expect(svgDownload.suggestedFilename()).toBe('rocket.svg');
+    // The page serialises <path></path> where the renderer writes <path/>; the markup is otherwise identical.
+    const selfClose = (x) => x.replace(/><\/(path|circle|ellipse|line|polyline|polygon|rect)>/g, '/>');
+    expect(fs.readFileSync(await svgDownload.path(), 'utf8')).toBe(selfClose(preview));
+    const [pngDownload] = await Promise.all([page.waitForEvent('download'), page.locator('#download-png').click()]);
+    const png = fs.readFileSync(await pngDownload.path());
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(72 * 4); // real raster, four times the chosen size
+  });
+  test('favourites survive a reload', async ({ page }) => {
+    await home(page);
+    await page.locator('#fav').click();
+    await expect(page.locator('#fav')).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+    await expect(page.locator('#saved-count')).toHaveText('1');
+    await page.locator('#favorites-filter').click();
+    await expect(page.locator('#result-count')).toHaveText('1 entry');
+  });
+  test('loading: first screen is drawn at build time and inert, failure offers a retry', async ({ page }) => {
+    let fail = true;
+    await page.route('**/explorer/catalogue.json', (r) => (fail ? r.abort() : r.continue()));
+    await page.goto('./');
+    await expect(page.locator('#icon-grid .icon-tile')).toHaveCount(36);
+    await expect(page.locator('#copy-svg')).toBeDisabled();
+    await expect(page.locator('#lib-status')).toContainText('could not load');
+    fail = false;
+    await page.locator('#lib-retry').click();
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+    await expect(page.locator('#lib-status')).toBeHidden();
+    await expect(page.locator('#copy-svg')).toBeEnabled();
+  });
+  test('motion: reduced motion and the Pause button leave nothing animating', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await home(page);
+    await page.locator('[data-filter="duotone"]').click();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+    const toggle = page.locator('#motion-toggle');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#motion-label')).toHaveText('Enable motion');
+    await page.locator('#shuffle-icons').click();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.reload();
+    await expect(page.locator('#motion-toggle')).toHaveAttribute('aria-pressed', 'true');
+  });
   test('no horizontal scrolling at any width, in both themes', async ({ page }) => {
     for (const theme of ['light', 'dark']) {
       await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
@@ -66,15 +197,18 @@ test.describe('landing page', () => {
         await page.goto('./');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         // Open every FAQ answer, so long answers are measured too.
-        await page.locator('details.qa').evaluateAll((ds) => ds.forEach((d) => (d.open = true)));
-        // Name the outermost elements that reach past the viewport, so a failure says where to look.
+        await page.locator('details').evaluateAll((ds) => ds.forEach((d) => (d.open = true)));
+        // Name the outermost elements that reach past the viewport. Text inside a scrolling code block is clipped
+        // by the block, so it is measured through the block itself.
         const wide = await page.evaluate(() => {
           const max = document.documentElement.clientWidth;
           const name = (e) =>
             e.tagName.toLowerCase() +
             (e.id ? `#${e.id}` : '') +
             (e.classList.length ? `.${[...e.classList].join('.')}` : '');
-          const out = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > max + 1);
+          const out = [...document.body.querySelectorAll('*')].filter(
+            (e) => !e.closest('pre, .install code') && e.getBoundingClientRect().right > max + 1,
+          );
           return out
             .filter((e) => !out.includes(e.parentElement))
             .slice(0, 6)
@@ -84,10 +218,7 @@ test.describe('landing page', () => {
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(overflow, `${theme} page wider than a ${width} px viewport: ${wide.join(', ')}`).toBeLessThanOrEqual(0);
-        const box = await page.locator('#pg-code').locator('xpath=..').boundingBox();
-        expect(box.x + box.width, `${theme} playground code wider than a ${width} px viewport`).toBeLessThanOrEqual(
-          width,
-        );
+        expect(wide, `${theme} elements past a ${width} px viewport`).toEqual([]);
       }
     }
   });

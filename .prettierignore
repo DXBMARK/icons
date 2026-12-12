@@ -15,3 +15,6 @@ sources/duotone/roles.generated.json
 *.yml
 tests/acceptance/*.json
 docs/reports
+
+# Approved INDEX markup, kept byte-for-byte as designed (whitespace between inline elements is part of the layout).
+website/index.html
