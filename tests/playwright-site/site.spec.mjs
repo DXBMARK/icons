@@ -58,17 +58,37 @@ test.describe('landing page', () => {
     await expect(page.locator('#pg-code')).toContainText('primaryColor="#0A1F46"');
   });
 
-  test('no horizontal scrolling at any width', async ({ page }) => {
-    for (const width of [375, 500, 860, 1280, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('./');
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow, `page wider than a ${width} px viewport`).toBeLessThanOrEqual(0);
-      const pre = page.locator('#pg-code').locator('xpath=..');
-      const box = await pre.boundingBox();
-      expect(box.x + box.width, `playground code wider than a ${width} px viewport`).toBeLessThanOrEqual(width);
+  test('no horizontal scrolling at any width, in both themes', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
+      for (const width of [320, 375, 390, 414, 500, 768, 860, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('./');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        // Open every FAQ answer, so long answers are measured too.
+        await page.locator('details.qa').evaluateAll((ds) => ds.forEach((d) => (d.open = true)));
+        // Name the outermost elements that reach past the viewport, so a failure says where to look.
+        const wide = await page.evaluate(() => {
+          const max = document.documentElement.clientWidth;
+          const name = (e) =>
+            e.tagName.toLowerCase() +
+            (e.id ? `#${e.id}` : '') +
+            (e.classList.length ? `.${[...e.classList].join('.')}` : '');
+          const out = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > max + 1);
+          return out
+            .filter((e) => !out.includes(e.parentElement))
+            .slice(0, 6)
+            .map((e) => `${name(e)} (right edge ${Math.round(e.getBoundingClientRect().right)} px)`);
+        });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, `${theme} page wider than a ${width} px viewport: ${wide.join(', ')}`).toBeLessThanOrEqual(0);
+        const box = await page.locator('#pg-code').locator('xpath=..').boundingBox();
+        expect(box.x + box.width, `${theme} playground code wider than a ${width} px viewport`).toBeLessThanOrEqual(
+          width,
+        );
+      }
     }
   });
 });
