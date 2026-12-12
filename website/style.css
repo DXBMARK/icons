@@ -755,8 +755,8 @@ html[data-theme='dark'] .icon-tile[aria-pressed='true'] .tile-name {
   *:before,
   *:after {
     scroll-behavior: auto !important;
-    animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
 [hidden] {
@@ -1755,8 +1755,8 @@ html[data-theme='dark'] .cta-alt {
 html[data-motion-paused='true'] *,
 html[data-motion-paused='true'] *:before,
 html[data-motion-paused='true'] *:after {
-  animation-duration: 0.001ms !important;
-  transition-duration: 0.001ms !important;
+  animation: none !important;
+  transition: none !important;
   scroll-behavior: auto !important;
 }
 
