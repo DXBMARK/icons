@@ -436,7 +436,7 @@ h3{color:var(--ink);margin:0 0 6px;font-size:19px}
 .core-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .tile{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 12px;text-align:center}
 .tile figcaption{font-size:14px;color:var(--text);margin-top:10px;line-height:1.35}.tile code{display:block;font-size:11px;color:var(--muted);margin-top:4px;word-break:break-all}
-.pg{display:grid;grid-template-columns:320px 1fr;gap:24px}@media (max-width:860px){.pg{grid-template-columns:1fr}}
+.pg{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px}@media (max-width:860px){.pg{grid-template-columns:minmax(0,1fr)}}
 .controls{display:grid;gap:18px;align-content:start}
 .field label{display:block;font-weight:600;color:var(--ink);font-size:14px;margin-bottom:6px}
 .field .row{display:flex;align-items:center;gap:10px}.field output{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--muted);min-width:64px}
