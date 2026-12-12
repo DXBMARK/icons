@@ -4,9 +4,9 @@ This roadmap shows direction, not promised dates. DXBMARK maintains the project 
 
 ## Now: 1.0.0
 
-- Release candidate `1.0.0-rc.2`: the `1.0.0-rc.1` renderer fixes and input checks, a reproducible tarball and two-tier CI, as described in the [changelog](./CHANGELOG.md).
-- Browser, visual and accessibility tests in Chromium, Firefox and WebKit in GitHub Actions, with reviewed screenshot baselines.
-- First stable release on npm through staged publishing, with provenance.
+- `1.0.0`: the first stable release, with the release candidate's renderer fixes, input checks, reproducible tarball and two-tier CI, as described in the [changelog](./CHANGELOG.md).
+- Browser, visual and accessibility tests in Chromium, Firefox and WebKit in GitHub Actions on every release tag, with reviewed screenshot baselines.
+- First stable release on npm through staged publishing, approved by the owner with 2FA. Later releases from GitHub Actions carry provenance.
 - Documentation site and Icon Explorer on GitHub Pages.
 
 ## Next

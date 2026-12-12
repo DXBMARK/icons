@@ -1,7 +1,6 @@
 {
   "name": "@dxbmark/icons",
-  "version": "1.0.0-rc.2",
-  "private": true,
+  "version": "1.0.0",
   "description": "DXBMARK icon system: the complete Tabler Icons 3.56.0 catalogue in Technology Outline, Premium Duotone and upstream Filled, plus DXBMARK Core, in one self-contained package.",
   "homepage": "https://dxbmark.github.io/icons/",
   "repository": {

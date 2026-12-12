@@ -2,6 +2,7 @@
 // not a clear, expected answer stops the release. Nothing here retries.
 //
 //   node scripts/release/release-checks.mjs manifest <package.json> <tag>
+//   node scripts/release/release-checks.mjs licence <LICENSE> <THIRD_PARTY_NOTICES.md>
 //   node scripts/release/release-checks.mjs registry <version>
 //
 // `registry` prints one state and exits with its code:
@@ -14,7 +15,24 @@
 // Those can only be seen with `npm stage list`, which needs the owner's own npm session, so the
 // owner checks the staging queue before approving the npm-release environment.
 import { readFileSync } from 'node:fs';
-import { checkManifest, registryState, EXIT, PACKAGE, REPOSITORY, REGISTRY, SEMVER } from '../lib/release-checks.mjs';
+import {
+  checkManifest,
+  checkLicence,
+  registryState,
+  EXIT,
+  PACKAGE,
+  REPOSITORY,
+  REGISTRY,
+  SEMVER,
+} from '../lib/release-checks.mjs';
+
+const read = (file) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+};
 
 async function main(argv) {
   const [cmd, a, b] = argv;
@@ -33,6 +51,15 @@ async function main(argv) {
     console.log(`Manifest checked: ${PACKAGE}@${manifest.version}, tag ${b}, public, repository ${REPOSITORY}`);
     return 0;
   }
+  if (cmd === 'licence') {
+    const problems = checkLicence(a && read(a), b && read(b));
+    if (problems.length) {
+      for (const p of problems) console.error(`Release check failed: ${p}`);
+      return 1;
+    }
+    console.log('Licence checked: MIT, DXBMARK LLC copyright, Tabler Icons notice present');
+    return 0;
+  }
   if (cmd === 'registry') {
     if (!a || !SEMVER.test(a)) {
       console.error('Usage: release-checks.mjs registry <version>');
@@ -43,7 +70,9 @@ async function main(argv) {
     console.error(`Registry ${REGISTRY}: ${why}`);
     return EXIT[state];
   }
-  console.error('Usage: release-checks.mjs manifest <package.json> <tag> | registry <version>');
+  console.error(
+    'Usage: release-checks.mjs manifest <package.json> <tag> | licence <LICENSE> <THIRD_PARTY_NOTICES.md> | registry <version>',
+  );
   return 2;
 }
 

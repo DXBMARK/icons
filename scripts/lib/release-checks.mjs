@@ -3,6 +3,7 @@
 // Nothing here retries.
 //
 //   node scripts/release/release-checks.mjs manifest <package.json> <tag>
+//   node scripts/release/release-checks.mjs licence <LICENSE> <THIRD_PARTY_NOTICES.md>
 //   node scripts/release/release-checks.mjs registry <version>
 //
 // `registry` prints one state and exits with its code:
@@ -23,14 +24,19 @@ const REPOSITORY_URLS = new Set([
   `https://github.com/${REPOSITORY}.git`,
   `https://github.com/${REPOSITORY}`,
 ]);
-export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/;
+// The SemVer 2.0.0 reference pattern from semver.org, without build metadata (npm ignores it, so a
+// release version never carries it). Pre-release identifiers must be non-empty, and numeric ones
+// must not have leading zeros: 1.0.0-., 1.0.0-01 and 1.0.0-rc..1 are refused.
+const ID = '(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)';
+export const SEMVER = new RegExp(`^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-${ID}(?:\\.${ID})*)?$`);
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 export const EXIT = { absent: 0, 'package-missing': 10, published: 11, unknown: 12 };
 
 /** Checks the manifest read from inside the tested tarball. Returns a list of problems. */
 export function checkManifest(manifest, tag) {
   const problems = [];
-  if (!manifest || typeof manifest !== 'object') return ['package.json could not be read'];
+  if (!isPlainObject(manifest)) return ['package.json could not be read'];
   if (manifest.name !== PACKAGE) problems.push(`name is ${JSON.stringify(manifest.name)}, expected ${PACKAGE}`);
   if (typeof manifest.version !== 'string' || !SEMVER.test(manifest.version))
     problems.push(`version ${JSON.stringify(manifest.version)} is not a valid release version`);
@@ -59,13 +65,15 @@ export function classify({ status, body, error }, version) {
   }
   if (status === 404) {
     // npm answers {"error":"Not found"} for a package that does not exist. Any other 404 is not trusted.
-    return doc && typeof doc === 'object' && /^not found$/i.test(String(doc.error))
+    return isPlainObject(doc) && /^not found$/i.test(String(doc.error))
       ? { state: 'package-missing', why: `npm has no package named ${PACKAGE}` }
       : { state: 'unknown', why: 'HTTP 404 without npm’s "Not found" answer' };
   }
   if (status !== 200) return { state: 'unknown', why: `HTTP ${status}` };
-  if (!doc || doc.name !== PACKAGE || typeof doc.versions !== 'object' || doc.versions === null)
-    return { state: 'unknown', why: 'HTTP 200 but not the registry document for this package' };
+  // A package document must be an object with this name, a versions object and a dist-tags object.
+  // Arrays, null and other shapes are malformed and never read as "not published".
+  if (!isPlainObject(doc) || doc.name !== PACKAGE || !isPlainObject(doc.versions) || !isPlainObject(doc['dist-tags']))
+    return { state: 'unknown', why: 'HTTP 200 but not a well-formed registry document for this package' };
   if (Object.hasOwn(doc.versions, version)) return { state: 'published', why: `${PACKAGE}@${version} is published` };
   return { state: 'absent', why: `${PACKAGE} exists and ${version} is not published` };
 }
@@ -83,4 +91,24 @@ export async function registryState(version, { fetchImpl = fetch, timeoutMs = 15
   } catch (e) {
     return classify({ error: e?.name || 'request failed' }, version);
   }
+}
+
+/**
+ * Checks LICENSE and THIRD_PARTY_NOTICES.md read from inside the tested tarball. A missing, empty or
+ * draft file is a problem: these checks never pass by default.
+ */
+export function checkLicence(licence, notices) {
+  const problems = [];
+  if (typeof licence !== 'string' || !licence.trim()) problems.push('LICENSE is missing or empty');
+  else {
+    if (!/^MIT License\s*\n/.test(licence)) problems.push('LICENSE does not start with "MIT License"');
+    if (!licence.includes('Copyright (c) 2026 DXBMARK LLC')) problems.push('LICENSE has no DXBMARK LLC copyright line');
+    if (!licence.includes('Permission is hereby granted, free of charge'))
+      problems.push('LICENSE does not contain the MIT permission notice');
+    if (/^\s*DRAFT/im.test(licence) || /pending approval/i.test(licence)) problems.push('LICENSE is still a draft');
+  }
+  if (typeof notices !== 'string' || !notices.trim()) problems.push('THIRD_PARTY_NOTICES.md is missing or empty');
+  else if (!/Tabler Icons/.test(notices) || !notices.includes('Copyright (c) 2020-2026 Paweł Kuna'))
+    problems.push('THIRD_PARTY_NOTICES.md does not carry the Tabler Icons MIT notice');
+  return problems;
 }

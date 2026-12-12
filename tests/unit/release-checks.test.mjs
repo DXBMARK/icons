@@ -1,14 +1,23 @@
 // Negative-path tests for the release checks: every unclear registry answer must stop the release.
 import { describe, it, expect } from 'vitest';
 import http from 'node:http';
-import { checkManifest, classify, registryState, EXIT } from '../../scripts/lib/release-checks.mjs';
+import { readFileSync } from 'node:fs';
+import semver from 'semver';
+import {
+  checkManifest,
+  checkLicence,
+  classify,
+  registryState,
+  EXIT,
+  SEMVER,
+} from '../../scripts/lib/release-checks.mjs';
 
 const good = {
   name: '@dxbmark/icons',
   version: '1.0.0',
   repository: { type: 'git', url: 'git+https://github.com/DXBMARK/icons.git' },
 };
-const doc = (versions) => JSON.stringify({ name: '@dxbmark/icons', versions });
+const doc = (versions) => JSON.stringify({ name: '@dxbmark/icons', versions, 'dist-tags': {} });
 
 describe('manifest checks', () => {
   it('accepts the expected public manifest and its tag', () => {
@@ -52,6 +61,14 @@ describe('registry answers fail closed', () => {
       { status: 200, body: 'not json' },
       { status: 200, body: JSON.stringify({ name: '@dxbmark/other', versions: {} }) },
       { status: 200, body: JSON.stringify({ name: '@dxbmark/icons' }) },
+      { status: 200, body: JSON.stringify({ name: '@dxbmark/icons', versions: [], 'dist-tags': {} }) },
+      { status: 200, body: JSON.stringify({ name: '@dxbmark/icons', versions: ['1.0.1'], 'dist-tags': {} }) },
+      { status: 200, body: JSON.stringify({ name: '@dxbmark/icons', versions: null, 'dist-tags': {} }) },
+      { status: 200, body: JSON.stringify({ name: '@dxbmark/icons', versions: {} }) },
+      { status: 200, body: JSON.stringify({ name: '@dxbmark/icons', versions: {}, 'dist-tags': [] }) },
+      { status: 200, body: JSON.stringify([{ name: '@dxbmark/icons', versions: {}, 'dist-tags': {} }]) },
+      { status: 200, body: 'null' },
+      { status: 404, body: JSON.stringify([{ error: 'Not found' }]) },
       { error: 'TimeoutError' },
       { error: 'TypeError' },
     ];
@@ -87,5 +104,50 @@ describe('registry request', () => {
       server.closeAllConnections();
       server.close();
     }
+  });
+});
+
+describe('version format (SemVer 2.0.0)', () => {
+  const valid = ['1.0.0', '1.0.0-rc.2', '1.0.0-0', '1.0.0-alpha.0', '1.0.0-x-y', '10.20.30', '1.0.0-rc.1a'];
+  const invalid = [
+    '1.0.0-.',
+    '1.0.0-01',
+    '1.0.0-rc..1',
+    '1.0.0-rc.01',
+    '1.0.0-',
+    '01.0.0',
+    '1.0',
+    'v1.0.0',
+    '1.0.0+build',
+  ];
+  it('accepts valid release versions and agrees with the semver package', () => {
+    for (const v of valid) {
+      expect(SEMVER.test(v), v).toBe(true);
+      expect(semver.valid(v), v).toBe(v);
+    }
+  });
+  it('refuses empty, leading-zero and malformed identifiers', () => {
+    for (const v of invalid) {
+      expect(SEMVER.test(v), v).toBe(false);
+      expect(checkManifest({ ...good, version: v }, `v${v}`).join(), v).toMatch(/version/);
+    }
+  });
+});
+
+describe('licence checks fail closed', () => {
+  const licence = readFileSync(new URL('../../LICENSE', import.meta.url), 'utf8');
+  const notices = readFileSync(new URL('../../package/THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8');
+  it('accepts the repository LICENSE and the shipped notices', () => {
+    expect(checkLicence(licence, notices)).toEqual([]);
+  });
+  it('refuses a missing, empty, draft or wrong licence and missing notices', () => {
+    expect(checkLicence(null, notices).join()).toMatch(/missing/);
+    expect(checkLicence('   ', notices).join()).toMatch(/missing/);
+    expect(checkLicence(`DRAFT\n${licence}`, notices).join()).toMatch(/MIT License|draft/);
+    expect(checkLicence(`${licence}\nDRAFT wording`, notices).join()).toMatch(/draft/);
+    expect(checkLicence(licence.replace('DXBMARK LLC', 'Someone'), notices).join()).toMatch(/copyright/);
+    expect(checkLicence('Apache License 2.0', notices).length).toBeGreaterThan(0);
+    expect(checkLicence(licence, null).join()).toMatch(/THIRD_PARTY/);
+    expect(checkLicence(licence, 'No upstream notice here').join()).toMatch(/Tabler/);
   });
 });

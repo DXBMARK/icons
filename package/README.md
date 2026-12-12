@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="Release candidate 1.0.0-rc.2, not yet on npm" src="https://img.shields.io/badge/release_candidate-1.0.0--rc.2_(not_on_npm)-5B6B85?labelColor=0A1F46"></a>
+  <a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="Version 1.0.0, not yet on npm" src="https://img.shields.io/badge/version-1.0.0_(not_on_npm)-5B6B85?labelColor=0A1F46"></a>
   <a href="https://github.com/DXBMARK/icons/blob/main/LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-F97E1B?labelColor=0A1F46"></a>
   <a href="https://github.com/DXBMARK/icons/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/DXBMARK/icons/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/TypeScript-included-F97E1B?labelColor=0A1F46">
@@ -328,7 +328,7 @@ The Tabler catalogue includes 388 icons of third-party brands and products. The 
 
 ## Roadmap
 
-- Browser, visual and accessibility tests in Chromium, Firefox and WebKit, run in GitHub Actions on every change.
+- Browser, visual and accessibility tests in Chromium, Firefox and WebKit, run in GitHub Actions on every release tag.
 - A native Angular component.
 - React Native tested on iOS and Android devices.
 - Documentation site at icons.dxbmark.com.

@@ -132,8 +132,11 @@ const T = {
   'badge.npm': (() => {
     const v = JSON.parse(readFileSync(join(ROOT, 'package/package.json'), 'utf8')).version;
     const tag = facts.npm?.distTag;
-    if (!facts.npm?.published)
-      return `<a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="Release candidate ${v}, not yet on npm" src="https://img.shields.io/badge/release_candidate-${v.replace(/-/g, '--')}_(not_on_npm)-5B6B85?labelColor=0A1F46"></a>`;
+    if (!facts.npm?.published) {
+      const label = v.includes('-') ? 'release_candidate' : 'version';
+      const alt = v.includes('-') ? `Release candidate ${v}, not yet on npm` : `Version ${v}, not yet on npm`;
+      return `<a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="${alt}" src="https://img.shields.io/badge/${label}-${v.replace(/-/g, '--')}_(not_on_npm)-5B6B85?labelColor=0A1F46"></a>`;
+    }
     const path = tag === 'next' ? '/next' : '';
     return `<a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="npm version" src="https://img.shields.io/npm/v/@dxbmark/icons${path}?color=F97E1B&labelColor=0A1F46&label=npm${tag === 'next' ? '%20next' : ''}"></a>`;
   })(),
