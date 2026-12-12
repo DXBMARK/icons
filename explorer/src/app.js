@@ -169,6 +169,7 @@ import { toSvg, variantsOf } from './render.js';
     $('grid').setAttribute('aria-rowcount', Math.ceil(VIEW.length / cols));
   }
   function render() {
+    if (!CAT) return; // keep the build-time first screen until the catalogue has loaded
     const vp = $('viewport');
     const first = Math.max(0, Math.floor(vp.scrollTop / rh) - 2);
     const last = Math.min(Math.ceil(VIEW.length / cols), Math.ceil((vp.scrollTop + vp.clientHeight) / rh) + 2);
@@ -195,6 +196,10 @@ import { toSvg, variantsOf } from './render.js';
     if (parts.length) parts.push('</div>');
     if (parts[0] && parts[0].startsWith('</div>')) parts[0] = parts[0].slice(6);
     const g = $('grid');
+    if (g.classList.contains('pre')) {
+      g.removeAttribute('class');
+      g.removeAttribute('aria-hidden');
+    }
     g.style.top = first * rh + 'px';
     g.innerHTML = parts.join('');
   }
@@ -225,7 +230,8 @@ import { toSvg, variantsOf } from './render.js';
   });
   $('grid').addEventListener('click', (e) => {
     const b = e.target.closest('.cell');
-    if (b) {
+    // Cells drawn at build time carry no index and do nothing until the catalogue has loaded.
+    if (b && b.dataset.i !== undefined) {
       S.active = +b.dataset.i;
       open(VIEW[S.active], b);
     }

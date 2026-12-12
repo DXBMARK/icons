@@ -4,6 +4,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const [dir = 'site', port = '4301', base = '/'] = process.argv.slice(2);
 const ROOT = path.resolve(dir);
@@ -47,14 +48,22 @@ http
     } catch {
       return send(res, 404, 'Not found');
     }
+    const type = TYPES[path.extname(file)] || 'application/octet-stream';
+    // Compress text the way GitHub Pages does, so local Lighthouse runs measure the bytes visitors receive.
+    const gzip =
+      /^(text\/|application\/(json|xml)|image\/svg)/.test(type) &&
+      /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     const stream = fs.createReadStream(file);
     stream.on('error', () => send(res, 500, 'Server error'));
     stream.once('open', () => {
       res.writeHead(200, {
-        'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
+        'Content-Type': type,
         'Cache-Control': 'no-store',
+        Vary: 'Accept-Encoding',
+        ...(gzip ? { 'Content-Encoding': 'gzip' } : {}),
       });
-      stream.pipe(res);
+      if (gzip) stream.pipe(zlib.createGzip()).pipe(res);
+      else stream.pipe(res);
     });
   })
   .listen(Number(port), '127.0.0.1', () => console.log(`serving ${ROOT} at http://127.0.0.1:${port}${BASE}`));

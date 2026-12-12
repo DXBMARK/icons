@@ -245,6 +245,12 @@ select:focus-visible,
   display: grid;
   gap: 0;
 }
+/* First screen drawn at build time, before app.js runs: the same columns and row height app.js sets
+   for the default 32 px size. app.js removes the class on its first render. */
+#grid.pre {
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  grid-auto-rows: 84px;
+}
 .cell {
   display: flex;
   flex-direction: column;
