@@ -17,19 +17,46 @@ const SITE = path.resolve(process.argv[2] || path.join(HERE, '../../site'));
 const OUT = path.join(HERE, 'report');
 const PORT = 4311;
 const BASE = `http://127.0.0.1:${PORT}/icons/`;
-const PAGES = { landing: BASE, explorer: `${BASE}explorer/` };
+const PLAIN = `http://127.0.0.1:${PORT + 1}/icons/`;
+const DESKTOP = {
+  formFactor: 'desktop',
+  screenEmulation: { mobile: false, width: 1350, height: 940, deviceScaleFactor: 1, disabled: false },
+  throttlingMethod: 'simulate',
+};
+// Lighthouse's default mobile settings: emulated phone, simulated slow 4G and a 4x slower CPU.
+const MOBILE = { formFactor: 'mobile', throttlingMethod: 'simulate' };
+// "explorer-uncompressed" is served without compression, as all runs before 12 December 2026 were,
+// so its score compares with those earlier runs under the same conditions.
+const PAGES = {
+  landing: [BASE, DESKTOP],
+  explorer: [`${BASE}explorer/`, DESKTOP],
+  'explorer-uncompressed': [`${PLAIN}explorer/`, DESKTOP],
+  'landing-mobile': [BASE, MOBILE],
+  'explorer-mobile': [`${BASE}explorer/`, MOBILE],
+};
+const METRICS = {
+  FCP: 'first-contentful-paint',
+  LCP: 'largest-contentful-paint',
+  TBT: 'total-blocking-time',
+  CLS: 'cumulative-layout-shift',
+  SI: 'speed-index',
+};
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 fs.mkdirSync(OUT, { recursive: true });
-const server = spawn(process.execPath, [path.join(HERE, '../../scripts/serve.mjs'), SITE, String(PORT), '/icons/'], {
-  stdio: 'ignore',
-});
-const summary = { tool: 'lighthouse 13.8.0', formFactor: 'desktop', site: SITE, pages: {} };
+const serve = (port, env = {}) =>
+  spawn(process.execPath, [path.join(HERE, '../../scripts/serve.mjs'), SITE, String(port), '/icons/'], {
+    stdio: 'ignore',
+    env: { ...process.env, ...env },
+  });
+const server = serve(PORT);
+const plainServer = serve(PORT + 1, { SERVE_GZIP: '0' });
+const summary = { tool: 'lighthouse 13.8.0', site: SITE, pages: {} };
 let chrome;
 try {
   for (let i = 0; i < 50; i++) {
     try {
-      if ((await fetch(BASE)).ok) break;
+      if ((await fetch(BASE)).ok && (await fetch(PLAIN)).ok) break;
     } catch {
       /* server still starting */
     }
@@ -41,15 +68,13 @@ try {
     chromePath,
     chromeFlags: ['--headless=new', '--no-sandbox', '--disable-gpu'],
   });
-  for (const [name, url] of Object.entries(PAGES)) {
+  for (const [name, [url, settings]] of Object.entries(PAGES)) {
     try {
       const r = await lighthouse(url, {
         port: chrome.port,
         output: ['html', 'json'],
         onlyCategories: CATEGORIES,
-        formFactor: 'desktop',
-        screenEmulation: { mobile: false, width: 1350, height: 940, deviceScaleFactor: 1, disabled: false },
-        throttlingMethod: 'simulate',
+        ...settings,
       });
       fs.writeFileSync(path.join(OUT, `${name}.html`), r.report[0]);
       fs.writeFileSync(path.join(OUT, `${name}.json`), r.report[1]);
@@ -57,6 +82,12 @@ try {
       summary.pages[name] = {
         url,
         scores: Object.fromEntries(CATEGORIES.map((c) => [c, lhr.categories[c]?.score ?? null])),
+        formFactor: settings.formFactor,
+        metrics: Object.fromEntries(
+          Object.entries(METRICS).map(([k, id]) => [k, lhr.audits[id]?.numericValue ?? null]),
+        ),
+        lcpElement:
+          lhr.audits['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node?.selector || null,
         runtimeError: lhr.runtimeError?.code || null,
         failedAccessibilityAudits: Object.values(lhr.audits)
           .filter((a) => a.score === 0 && lhr.categories.accessibility.auditRefs.some((x) => x.id === a.id))
@@ -72,18 +103,23 @@ try {
 } finally {
   if (chrome) await chrome.kill();
   server.kill();
+  plainServer.kill();
 }
 fs.writeFileSync(path.join(OUT, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
 const lines = [
-  '### Lighthouse (report only, desktop)',
+  '### Lighthouse (report only)',
   '',
-  '| Page | Performance | Accessibility | Best practices | SEO |',
-  '| --- | --- | --- | --- | --- |',
+  '| Page | Form factor | Performance | Accessibility | Best practices | SEO | FCP ms | LCP ms | TBT ms | CLS | Speed Index ms | LCP element |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
 ];
 for (const [name, p] of Object.entries(summary.pages)) {
   const s = p.scores || {};
+  const m = p.metrics || {};
   const f = (v) => (v == null ? 'not executed' : Math.round(v * 100));
-  lines.push(`| ${name} | ${f(s.performance)} | ${f(s.accessibility)} | ${f(s['best-practices'])} | ${f(s.seo)} |`);
+  const ms = (v) => (v == null ? '-' : Math.round(v));
+  lines.push(
+    `| ${name} | ${p.formFactor || '-'} | ${f(s.performance)} | ${f(s.accessibility)} | ${f(s['best-practices'])} | ${f(s.seo)} | ${ms(m.FCP)} | ${ms(m.LCP)} | ${ms(m.TBT)} | ${m.CLS == null ? '-' : m.CLS.toFixed(3)} | ${ms(m.SI)} | ${p.lcpElement ? '`' + String(p.lcpElement).replace(/[|`]/g, '') + '`' : '-'} |`,
+  );
 }
 if (summary.status) lines.push('', `Lighthouse did not run: ${summary.error}`);
 const text = lines.join('\n') + '\n';

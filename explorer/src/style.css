@@ -250,6 +250,11 @@ select:focus-visible,
 #grid.pre {
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
   grid-auto-rows: 84px;
+  /* Not interactive until the catalogue has loaded: no pointer, no hover, no clicks. */
+  pointer-events: none;
+}
+#grid.pre .cell {
+  cursor: default;
 }
 .cell {
   display: flex;

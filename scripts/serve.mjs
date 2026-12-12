@@ -51,6 +51,7 @@ http
     const type = TYPES[path.extname(file)] || 'application/octet-stream';
     // Compress text the way GitHub Pages does, so local Lighthouse runs measure the bytes visitors receive.
     const gzip =
+      process.env.SERVE_GZIP !== '0' &&
       /^(text\/|application\/(json|xml)|image\/svg)/.test(type) &&
       /\bgzip\b/.test(req.headers['accept-encoding'] || '');
     const stream = fs.createReadStream(file);

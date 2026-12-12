@@ -505,10 +505,16 @@ import { toSvg, variantsOf } from './render.js';
     };
   }
   controls();
+  // Loading state: the count line and the grid area are marked busy until the catalogue is ready or has
+  // failed, so assistive technology announces the result once instead of every progress step.
+  const ready = () => {
+    for (const id of ['count', 'viewport']) $(id).removeAttribute('aria-busy');
+  };
   // load data with real progress
   (async () => {
     try {
       const res = await fetch('catalogue.json');
+      if (!res.ok) throw new Error(String(res.status));
       const reader = res.body.getReader();
       const chunks = [];
       let got = 0;
@@ -521,7 +527,9 @@ import { toSvg, variantsOf } from './render.js';
       }
       CAT = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
     } catch {
-      $('count').textContent = 'The catalogue file could not be loaded.';
+      // The build-time icons stay visible but inert (aria-hidden, no buttons), and the message says why.
+      $('count').textContent = 'The icon catalogue could not be loaded. Check your connection and reload the page.';
+      ready();
       return;
     }
     ALL = build();
@@ -543,5 +551,6 @@ import { toSvg, variantsOf } from './render.js';
     $('foot').textContent =
       `Tabler Icons ${CAT.tabler} is MIT licensed (Copyright (c) 2020-2026 Pawel Kuna). Brand icons show third-party trademarks and are not recoloured. Duotone roles: ${d.twoColour.toLocaleString('en-GB')} two-colour, ${d.tintOnly} tint, ${d.singleColourAlternative} single-colour alternative. Support: support@dxbmark.com. General enquiries: info@dxbmark.com.`;
     filter();
+    ready();
   })();
 }
