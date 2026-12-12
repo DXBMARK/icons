@@ -1,5 +1,6 @@
 // Framework-free consumer: tarball only, no React or other framework installed.
 import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import { iconHome, iconFilePlus, iconDxCloudInfrastructure, toSvg, variantsOf } from '@dxbmark/icons/data';
 import { toSvg as toSvg2 } from '@dxbmark/icons/svg-string';
@@ -21,7 +22,7 @@ ok(
 );
 ok('title escaped', toSvg(iconHome, { title: '<x>&' }).includes('<title>&lt;x&gt;&amp;</title>'));
 const svgDir = (d) =>
-  fs.readdirSync(require.resolve('@dxbmark/icons/package.json').replace('package.json', `dist/svg/${d}`)).length;
+  fs.readdirSync(path.join(path.dirname(require.resolve('@dxbmark/icons/package.json')), 'dist/svg', d)).length;
 ok(
   'svg file counts 5543 / 1373 / 5155 / 72',
   svgDir('outline') === 5543 && svgDir('filled') === 1373 && svgDir('duotone') === 5155 && svgDir('dxbmark') === 72,

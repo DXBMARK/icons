@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const R = path.join(ROOT, 'docs/reports');
 fs.mkdirSync(R, { recursive: true });
@@ -77,7 +77,9 @@ fs.writeFileSync(
 );
 // 2. Package content inventory from the real tarball
 const tgz = fs.readdirSync(path.join(ROOT, 'package')).find((f) => f.endsWith('.tgz'));
-const list = execSync(`tar -tvzf ${path.join(ROOT, 'package', tgz)}`, { maxBuffer: 1 << 28 })
+if (!tgz) throw new Error('No package tarball in package/: run the build first');
+// No shell: tar gets the path as one argument, so spaces or shell characters in it cannot change the command.
+const list = execFileSync('tar', ['-tvzf', path.join(ROOT, 'package', tgz)], { maxBuffer: 1 << 28 })
   .toString()
   .trim()
   .split('\n')

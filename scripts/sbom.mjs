@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { npmPurl } from './lib/encoding.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = path.join(ROOT, 'docs/reports');
@@ -13,7 +14,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package/package.json'), 
 const tabler = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/@tabler/icons/package.json'), 'utf8'));
 if (Object.keys(pkg.dependencies || {}).length)
   throw new Error('The package has runtime dependencies: list them in the SBOM');
-const purl = (n, v) => `pkg:npm/${n.replace('@', '%40')}@${v}`;
+const purl = npmPurl;
 const bom = {
   $schema: 'http://cyclonedx.org/schema/bom-1.5.schema.json',
   bomFormat: 'CycloneDX',

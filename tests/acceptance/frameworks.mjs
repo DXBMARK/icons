@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { normaliseMarkup } from './normalise.mjs';
 import { iconHome, iconFilePlus, iconDxManagedHosting, iconBrandGithub, toSvg } from '@dxbmark/icons/data';
 const require = createRequire(import.meta.url);
 const res = [];
@@ -11,11 +12,7 @@ const ok = (n, p, info = '') => {
   console.log(p ? 'PASS' : 'FAIL', n, p ? '' : info);
 };
 const pkgDir = path.dirname(require.resolve('@dxbmark/icons/package.json'));
-const norm = (s) =>
-  s
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/ data-v-[^ >]*/g, '')
-    .replace(/\s+/g, ' ');
+const norm = normaliseMarkup;
 // Solid's SSR adds data-hk hydration keys to dynamic elements: ignore them when comparing geometry.
 const paths = (s) =>
   (s.match(/<path [^>]*>/g) || [])
