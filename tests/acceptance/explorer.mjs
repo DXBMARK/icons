@@ -73,7 +73,7 @@ q.dispatchEvent(new w.Event('input'));
 await sleep(200);
 ok(
   'search "server-c" finds IconServerCog',
-  [...d.querySelectorAll('.cell')].some((c) => c.getAttribute('aria-label') === 'IconServerCog'),
+  [...d.querySelectorAll('.cell')].some((c) => c.getAttribute('aria-label') === 'server-cog (IconServerCog)'),
   d.getElementById('count').textContent,
 );
 q.value = 'Globe';
@@ -81,7 +81,7 @@ q.dispatchEvent(new w.Event('input'));
 await sleep(200);
 ok(
   'Lucide name search finds IconWorld',
-  [...d.querySelectorAll('.cell')].some((c) => c.getAttribute('aria-label') === 'IconWorld'),
+  [...d.querySelectorAll('.cell')].some((c) => c.getAttribute('aria-label') === 'world (IconWorld)'),
 );
 q.value = '';
 q.dispatchEvent(new w.Event('input'));

@@ -189,7 +189,7 @@ import { toSvg, variantsOf } from './render.js';
         quiet: true,
       });
       parts.push(
-        `<button type="button" class="cell${dark ? ' darkbg' : ''}" role="gridcell" data-i="${i}" tabindex="${i === S.active ? 0 : -1}" aria-label="${esc(it.comp)}">${svg}<span>${esc(it.name)}</span></button>`,
+        `<button type="button" class="cell${dark ? ' darkbg' : ''}" role="gridcell" data-i="${i}" tabindex="${i === S.active ? 0 : -1}" aria-label="${esc(it.name)} (${esc(it.comp)})">${svg}<span>${esc(it.name)}</span></button>`,
       );
     }
     if (parts.length) parts.push('</div>');

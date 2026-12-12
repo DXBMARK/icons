@@ -199,11 +199,11 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 <h2>Outline and Duotone</h2><p class="lead">The same geometry in both styles. Duotone adds a navy primary, an orange accent and a light fill, and every colour can be changed with props or CSS variables.</p>
 <div class="pairs">${compare}</div></div></section>
 <section class="alt"><div class="wrap cols">
-<div><h2>React</h2><pre><code>import { IconCloudUpload, IconDxManagedHosting } from "${esc(pkg.name)}";
+<div><h2>React</h2><pre tabindex="0"><code>import { IconCloudUpload, IconDxManagedHosting } from "${esc(pkg.name)}";
 
 &lt;IconCloudUpload size={24} /&gt;
 &lt;IconDxManagedHosting variant="duotone" title="Managed hosting" /&gt;</code></pre></div>
-<div><h2>Without a framework</h2><pre><code>import { toSvg } from "${esc(pkg.name)}/svg-string";
+<div><h2>Without a framework</h2><pre tabindex="0"><code>import { toSvg } from "${esc(pkg.name)}/svg-string";
 import { iconHome } from "${esc(pkg.name)}/data";
 
 const html = toSvg(iconHome, { size: 32, variant: "duotone" });</code></pre></div>

@@ -24,7 +24,7 @@ test.describe('landing page', () => {
       await page.goto(base);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       for (const href of await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
-        if (/^https?:/.test(href)) continue;
+        if (/^(https?:|mailto:|tel:|#)/.test(href)) continue;
         expect((await request.get(new URL(href, base).href)).status(), href).toBe(200);
       }
     }
@@ -53,8 +53,11 @@ test.describe('icon explorer', () => {
   test('search by name and by Lucide name', async ({ page }) => {
     await ready(page);
     await page.getByLabel('Search icons').fill('server');
+    // The search input is debounced (120 ms): wait for the count to change instead of reading it at once.
+    await expect
+      .poll(async () => Number((await page.locator('#count').textContent()).replace(/[^0-9]/g, '')))
+      .toBeLessThan(ALL);
     await expect(page.locator('.cell').first()).toBeVisible();
-    expect(Number((await page.locator('#count').textContent()).replace(/[^0-9]/g, ''))).toBeLessThan(ALL);
     await page.getByRole('radio', { name: 'Lucide names' }).click();
     await page.getByLabel('Search icons').fill('LayoutDashboard');
     await expect(page.locator('.cell').first()).toBeVisible();
@@ -103,7 +106,7 @@ test.describe('icon explorer', () => {
     await expect(page.locator('#dmsg')).toHaveText(/copied|shown in the code box/);
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<svg /);
     for (const tab of ['Vue / Nuxt', 'Svelte', 'Web Component', 'HTML / PHP', 'React']) {
-      await page.getByRole('tab', { name: tab }).click();
+      await page.getByRole('tab', { name: tab, exact: true }).click();
       await expect(page.locator('#code')).not.toBeEmpty();
     }
     const [svgDl] = await Promise.all([
