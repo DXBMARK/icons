@@ -169,6 +169,7 @@ import { toSvg, variantsOf } from './render.js';
     $('grid').setAttribute('aria-rowcount', Math.ceil(VIEW.length / cols));
   }
   function render() {
+    if (!CAT) return; // keep the build-time first screen until the catalogue has loaded
     const vp = $('viewport');
     const first = Math.max(0, Math.floor(vp.scrollTop / rh) - 2);
     const last = Math.min(Math.ceil(VIEW.length / cols), Math.ceil((vp.scrollTop + vp.clientHeight) / rh) + 2);
@@ -195,6 +196,10 @@ import { toSvg, variantsOf } from './render.js';
     if (parts.length) parts.push('</div>');
     if (parts[0] && parts[0].startsWith('</div>')) parts[0] = parts[0].slice(6);
     const g = $('grid');
+    if (g.classList.contains('pre')) {
+      g.removeAttribute('class');
+      g.removeAttribute('aria-hidden');
+    }
     g.style.top = first * rh + 'px';
     g.innerHTML = parts.join('');
   }
@@ -225,7 +230,8 @@ import { toSvg, variantsOf } from './render.js';
   });
   $('grid').addEventListener('click', (e) => {
     const b = e.target.closest('.cell');
-    if (b) {
+    // Cells drawn at build time carry no index and do nothing until the catalogue has loaded.
+    if (b && b.dataset.i !== undefined) {
       S.active = +b.dataset.i;
       open(VIEW[S.active], b);
     }
@@ -499,10 +505,16 @@ import { toSvg, variantsOf } from './render.js';
     };
   }
   controls();
+  // Loading state: the count line and the grid area are marked busy until the catalogue is ready or has
+  // failed, so assistive technology announces the result once instead of every progress step.
+  const ready = () => {
+    for (const id of ['count', 'viewport']) $(id).removeAttribute('aria-busy');
+  };
   // load data with real progress
   (async () => {
     try {
       const res = await fetch('catalogue.json');
+      if (!res.ok) throw new Error(String(res.status));
       const reader = res.body.getReader();
       const chunks = [];
       let got = 0;
@@ -515,7 +527,9 @@ import { toSvg, variantsOf } from './render.js';
       }
       CAT = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
     } catch {
-      $('count').textContent = 'The catalogue file could not be loaded.';
+      // The build-time icons stay visible but inert (aria-hidden, no buttons), and the message says why.
+      $('count').textContent = 'The icon catalogue could not be loaded. Check your connection and reload the page.';
+      ready();
       return;
     }
     ALL = build();
@@ -537,5 +551,6 @@ import { toSvg, variantsOf } from './render.js';
     $('foot').textContent =
       `Tabler Icons ${CAT.tabler} is MIT licensed (Copyright (c) 2020-2026 Pawel Kuna). Brand icons show third-party trademarks and are not recoloured. Duotone roles: ${d.twoColour.toLocaleString('en-GB')} two-colour, ${d.tintOnly} tint, ${d.singleColourAlternative} single-colour alternative. Support: support@dxbmark.com. General enquiries: info@dxbmark.com.`;
     filter();
+    ready();
   })();
 }

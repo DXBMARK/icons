@@ -22,6 +22,9 @@
       }
     </style>
     <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="modulepreload" href="render.js" />
+    <link rel="preload" href="catalogue.json" as="fetch" crossorigin />
   </head>
   <body>
     <header class="band top">
@@ -87,8 +90,8 @@
       <div class="seg" role="radiogroup" aria-label="Background" id="bg"></div>
     </div>
     <main class="band main">
-      <p id="count" class="count" aria-live="polite">Loading the catalogue…</p>
-      <div id="viewport" class="viewport" tabindex="-1">
+      <p id="count" class="count" aria-live="polite" aria-busy="true">Loading the catalogue…</p>
+      <div id="viewport" class="viewport" tabindex="-1" aria-busy="true">
         <div id="spacer"><div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div></div>
       </div>
     </main>

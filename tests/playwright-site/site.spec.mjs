@@ -122,6 +122,36 @@ test.describe('icon explorer', () => {
     const png = fs.readFileSync(await pngDl.path());
     expect(png.subarray(1, 4).toString()).toBe('PNG');
   });
+  test('loading: build-time icons are visible but inert, the state is busy, then the grid becomes interactive', async ({
+    page,
+  }) => {
+    let release;
+    const gate = new Promise((r) => (release = r));
+    await page.route('**/catalogue.json', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto('explorer/');
+    await expect(page.locator('#grid .cell').first()).toBeVisible();
+    await expect(page.locator('#grid')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('#viewport')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#count')).toHaveAttribute('aria-busy', 'true');
+    expect(await page.locator('#grid button, #grid [tabindex]').count()).toBe(0);
+    expect(await page.locator('#grid').evaluate((g) => window.getComputedStyle(g).pointerEvents)).toBe('none');
+    release();
+    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
+    await expect(page.locator('#viewport')).not.toHaveAttribute('aria-busy');
+    await expect(page.locator('#grid')).not.toHaveAttribute('aria-hidden');
+    await expect(page.locator('#grid button.cell').first()).toBeVisible();
+  });
+  test('loading failure: a clear message, and the build-time icons stay inert', async ({ page }) => {
+    await page.route('**/catalogue.json', (route) => route.abort());
+    await page.goto('explorer/');
+    await expect(page.locator('#count')).toHaveText(/could not be loaded/);
+    await expect(page.locator('#count')).not.toHaveAttribute('aria-busy');
+    await expect(page.locator('#grid')).toHaveAttribute('aria-hidden', 'true');
+    expect(await page.locator('#grid button, #grid [tabindex]').count()).toBe(0);
+  });
   test('large catalogue: scrolling stays virtualised', async ({ page }) => {
     await ready(page);
     const before = await page.locator('.cell').count();
