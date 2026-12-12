@@ -16,6 +16,8 @@
 // Those can only be seen with `npm stage list`, which needs the owner's own npm session, so the
 // owner checks the staging queue before approving the npm-release environment.
 
+import { createHash } from 'node:crypto';
+
 export const PACKAGE = '@dxbmark/icons';
 export const REPOSITORY = 'DXBMARK/icons';
 export const REGISTRY = 'https://registry.npmjs.org/';
@@ -65,17 +67,52 @@ export function classify({ status, body, error }, version) {
   }
   if (status === 404) {
     // npm answers {"error":"Not found"} for a package that does not exist. Any other 404 is not trusted.
-    return isPlainObject(doc) && /^not found$/i.test(String(doc.error))
+    // The error field must be exactly the string "Not found" and the only field: an array such as
+    // ["Not found"], another type or extra fields are not npm's answer and stay unknown.
+    return isPlainObject(doc) &&
+      typeof doc.error === 'string' &&
+      doc.error === 'Not found' &&
+      Object.keys(doc).length === 1
       ? { state: 'package-missing', why: `npm has no package named ${PACKAGE}` }
       : { state: 'unknown', why: 'HTTP 404 without npm’s "Not found" answer' };
   }
   if (status !== 200) return { state: 'unknown', why: `HTTP ${status}` };
   // A package document must be an object with this name, a versions object and a dist-tags object.
   // Arrays, null and other shapes are malformed and never read as "not published".
-  if (!isPlainObject(doc) || doc.name !== PACKAGE || !isPlainObject(doc.versions) || !isPlainObject(doc['dist-tags']))
-    return { state: 'unknown', why: 'HTTP 200 but not a well-formed registry document for this package' };
+  const malformed = wellFormedProblem(doc);
+  if (malformed) return { state: 'unknown', why: `HTTP 200 but not a well-formed registry document: ${malformed}` };
   if (Object.hasOwn(doc.versions, version)) return { state: 'published', why: `${PACKAGE}@${version} is published` };
   return { state: 'absent', why: `${PACKAGE} exists and ${version} is not published` };
+}
+
+/**
+ * Returns why an HTTP 200 package document is not trustworthy, or '' when it is. A package that exists
+ * on npm always has at least one version and a "latest" dist-tag, so empty objects are refused, and
+ * every version entry and dist-tag must agree with each other.
+ */
+export function wellFormedProblem(doc) {
+  if (!isPlainObject(doc)) return 'not an object';
+  if (doc.name !== PACKAGE) return `name is ${JSON.stringify(doc.name)}`;
+  const { versions } = doc;
+  const tags = doc['dist-tags'];
+  if (!isPlainObject(versions)) return 'versions is not an object';
+  if (!isPlainObject(tags)) return 'dist-tags is not an object';
+  const keys = Object.keys(versions);
+  if (keys.length === 0) return 'versions is empty';
+  for (const v of keys) {
+    if (!SEMVER.test(v)) return `version key ${JSON.stringify(v)} is not a valid version`;
+    const entry = versions[v];
+    if (!isPlainObject(entry) || entry.name !== PACKAGE || entry.version !== v)
+      return `version entry ${JSON.stringify(v)} does not describe ${PACKAGE}@${v}`;
+  }
+  const tagNames = Object.keys(tags);
+  if (tagNames.length === 0) return 'dist-tags is empty';
+  if (!Object.hasOwn(tags, 'latest')) return 'dist-tags has no "latest" tag';
+  for (const t of tagNames) {
+    if (typeof tags[t] !== 'string' || !Object.hasOwn(versions, tags[t]))
+      return `dist-tag ${JSON.stringify(t)} does not point to a listed version`;
+  }
+  return '';
 }
 
 /** Asks the official npm registry once. No retry: an ambiguous answer stops the release. */
@@ -94,8 +131,21 @@ export async function registryState(version, { fetchImpl = fetch, timeoutMs = 15
 }
 
 /**
- * Checks LICENSE and THIRD_PARTY_NOTICES.md read from inside the tested tarball. A missing, empty or
- * draft file is a problem: these checks never pass by default.
+ * The approved licence files, pinned by SHA-256 of their exact bytes as shipped in package/. A
+ * truncated licence, an incomplete notice or any other edit changes the hash and stops the release.
+ * Changing either file therefore needs a reviewed pull request that also updates these hashes; the
+ * unit tests check that the pins match the files in package/ and that the Tabler notice is the
+ * upstream MIT text.
+ */
+export const APPROVED_LICENCE_SHA256 = {
+  LICENSE: '1a610dc467547227e2526658364ccd1d6c157be95ad641f6d6ccb79e7e44016e',
+  'THIRD_PARTY_NOTICES.md': '6631d6144593158f9a9dc0f626c03c9ba44aa083c41bd560e5e1832278fdb7ee',
+};
+const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+
+/**
+ * Checks LICENSE and THIRD_PARTY_NOTICES.md read from inside the tested tarball. A missing, empty,
+ * draft, truncated or otherwise changed file is a problem: these checks never pass by default.
  */
 export function checkLicence(licence, notices) {
   const problems = [];
@@ -106,9 +156,15 @@ export function checkLicence(licence, notices) {
     if (!licence.includes('Permission is hereby granted, free of charge'))
       problems.push('LICENSE does not contain the MIT permission notice');
     if (/^\s*DRAFT/im.test(licence) || /pending approval/i.test(licence)) problems.push('LICENSE is still a draft');
+    if (sha256(licence) !== APPROVED_LICENCE_SHA256.LICENSE)
+      problems.push('LICENSE is not the approved text (SHA-256 differs: truncated or changed)');
   }
   if (typeof notices !== 'string' || !notices.trim()) problems.push('THIRD_PARTY_NOTICES.md is missing or empty');
-  else if (!/Tabler Icons/.test(notices) || !notices.includes('Copyright (c) 2020-2026 Paweł Kuna'))
-    problems.push('THIRD_PARTY_NOTICES.md does not carry the Tabler Icons MIT notice');
+  else {
+    if (!/Tabler Icons/.test(notices) || !notices.includes('Copyright (c) 2020-2026 Paweł Kuna'))
+      problems.push('THIRD_PARTY_NOTICES.md does not carry the Tabler Icons MIT notice');
+    if (sha256(notices) !== APPROVED_LICENCE_SHA256['THIRD_PARTY_NOTICES.md'])
+      problems.push('THIRD_PARTY_NOTICES.md is not the approved text (SHA-256 differs: incomplete or changed)');
+  }
   return problems;
 }

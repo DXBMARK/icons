@@ -2,11 +2,11 @@
 
 ## 1.0.0 (stable, not yet published)
 
-First stable release. The icon catalogue, component names and public API are the same as in `1.0.0-rc.2`. This version is staged on npm by the owner and becomes installable only after approval with 2FA.
+First stable release. The icon catalogue, component names and public API are the same as in `1.0.0-rc.2`. It is not tagged, staged or published yet. It will be staged on npm by the owner from the CI-tested tarball and becomes installable only after approval with 2FA. The full browser, visual and accessibility validation has run on the release candidate code, not yet on 1.0.0; it runs on the `v1.0.0` tag first.
 
 - Package: the `private` flag is removed and the version is `1.0.0`. Nothing else in the package changes since `1.0.0-rc.2`.
 - Licence: the Icon Explorer states the final MIT wording, the same as LICENSE: DXBMARK library code, DXBMARK Core artwork and Premium Duotone colour roles are MIT, Copyright (c) 2026 DXBMARK LLC. Tabler icon geometry stays under its MIT licence, Copyright (c) 2020-2026 Paweł Kuna. The DXBMARK name, company logo and Brand Book are not covered.
-- Release process: the release workflow checks that the tagged commit is on `main`, refuses malformed registry answers (arrays and other shapes) and invalid version strings by the SemVer 2.0.0 rules, and checks LICENSE and the third-party notices inside the tarball, failing closed when either is missing. Registry checks use only the official npm registry and stop on any unclear answer. Staging is attempted once, from the exact tested tarball, with SHA-256 and SHA-512 checked.
+- Release process: the release workflow checks that the tagged commit is on `main`, refuses malformed registry answers (arrays, empty or inconsistent `versions` and `dist-tags`, and any "not found" answer that is not exactly npm's) and invalid version strings by the SemVer 2.0.0 rules, and checks that LICENSE and the third-party notices inside the tarball are the approved texts by SHA-256, so a missing, truncated or changed file stops the release. Registry checks use only the official npm registry and stop on any unclear answer. Staging is attempted once, from the exact tested tarball, with SHA-256 and SHA-512 checked.
 - Documentation: README badge, roadmap and known limitations state the stable version and the real test coverage. React Native stays experimental.
 
 ## 1.0.0-rc.2 (10 December 2026, release candidate, not published)

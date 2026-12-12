@@ -14,7 +14,7 @@ Status for 1.0.0, 12 December 2026.
 
 ## Browser and accessibility test coverage
 
-The last full validation (GitHub Actions run 48910554709, 12 December 2026, on the release candidate code that 1.0.0 is built from) passed the repository browser suite (24 runs) and the documentation site suite (55 runs) in Chromium, Firefox, WebKit and mobile Safari, with axe accessibility checks and reviewed screenshot baselines. Full validation runs again on the 1.0.0 tag before anything is staged on npm.
+The last full validation (GitHub Actions run 48910554709, 12 December 2026, on the release candidate code that 1.0.0 is built from) passed the repository browser suite (24 runs) and the documentation site suite (55 runs) in Chromium, Firefox, WebKit and mobile Safari, with axe accessibility checks and reviewed screenshot baselines. The stable 1.0.0 code itself has passed local checks only. Full validation runs on the `v1.0.0` tag before anything is staged on npm.
 
 Not covered by automated browser tests:
 

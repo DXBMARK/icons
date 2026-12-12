@@ -38,5 +38,5 @@ These need GitHub and are not run here: CodeQL, dependency review, Gitleaks over
 
 ## Not covered
 
-- Browser-based tests, including axe with colour contrast in real browsers: prepared, not run (see `browser-testing-procedure.md`).
+- Browser-based tests, including axe with colour contrast in real browsers: run in GitHub Actions on the release candidate code (run 48910554709, 12 December 2026). Not yet run on the stable 1.0.0 code; they run on the `v1.0.0` tag before staging.
 - Aikido or another SAST service: not used, as the brief rules out paid services. CodeQL in the free plan covers static analysis once the repository exists.
