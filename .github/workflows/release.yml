@@ -1,20 +1,21 @@
-name: Release (staged)
+name: Release
 
-# Releases the exact tarball that full CI tested. It never publishes directly: at most it submits
-# that tarball to npm's staging area, and nothing becomes installable until the owner checks it
-# and approves it with 2FA (`npm stage approve`). No npm token is stored anywhere.
+# Releases the exact tarball that full CI tested, from a v* tag in DXBMARK/icons. No npm token is stored
+# anywhere: anything sent to npm uses a short-lived OIDC credential through npm Trusted Publishing, and only
+# after the owner approves the protected npm-release environment.
 #
-# Two explicit modes, set by the repository variable NPM_RELEASE_MODE (see docs/releasing.md):
+# Three explicit modes, set by the repository variable NPM_RELEASE_MODE (see docs/releasing.md):
 #   bootstrap  (the default, also when the variable is unset)  Full CI, checks, checksums and the
-#              release-tarball artifact. Nothing is sent to npm. Used for the first version,
-#              which the owner stages by hand because npm can bind a trusted publisher only to
-#              a package that already exists.
-#   stage      As above, then, after the owner approves the npm-release environment, one
-#              `npm stage publish` of the tested tarball with a short-lived OIDC credential.
+#              release-tarball artifact. Nothing is sent to npm.
+#   stage      As above, then one `npm stage publish` of the tested tarball. It becomes installable only
+#              when the owner approves it on npm with 2FA (`npm stage approve`).
+#   direct     As above, then one `npm publish` of the tested tarball, with npm provenance, followed by
+#              read-only checks that npm serves exactly the tested bytes under the right dist-tag.
+#   Any other value stops the release before anything is sent.
 #
 # Every registry check fails closed. A network error, HTTP 429, an authentication error or an
-# outage is never read as "this version does not exist". Staging is never retried by the
-# workflow: after any unclear result the owner checks `npm stage list` before anything else.
+# outage is never read as "this version does not exist". Nothing that sends to npm is ever retried
+# by the workflow: after any unclear result the owner checks the registry before anything else.
 
 on:
   push:
@@ -110,27 +111,27 @@ jobs:
             11:published) echo "@dxbmark/icons@$VERSION is already published. Nothing will be staged."; exit 1 ;;
             *) echo "The registry answer was unclear ($STATE, exit $CODE). An unclear answer never counts as 'not published'."; exit 1 ;;
           esac
-      - name: Decide the release mode (default bootstrap, never stages without an explicit setting)
+      - name: Decide the release mode (default bootstrap, never sends anything without an explicit setting)
         id: mode
         env:
-          MODE: ${{ vars.NPM_RELEASE_MODE }}
+          RAW_MODE: ${{ vars.NPM_RELEASE_MODE }}
           STATE: ${{ steps.registry.outputs.state }}
           VERSION: ${{ steps.sum.outputs.version }}
           SHA256: ${{ steps.sum.outputs.sha256 }}
         run: |
-          case "${MODE:-bootstrap}" in
-            bootstrap) MODE=bootstrap ;;
-            stage)
-              if [ "$STATE" = package-missing ]; then
-                echo "NPM_RELEASE_MODE is 'stage' but the package does not exist yet, so no trusted publisher can exist. Use bootstrap."; exit 1
-              fi ;;
-            *) echo "NPM_RELEASE_MODE must be 'bootstrap' or 'stage', not '$MODE'"; exit 1 ;;
-          esac
+          # The decision is made by the unit-tested release-checks.mjs: unknown values stop the release.
+          MODE=$(node scripts/release/release-checks.mjs mode "$RAW_MODE" "$STATE")
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           if [ "$MODE" = bootstrap ]; then
             {
               echo "### Bootstrap mode: nothing was sent to npm"
-              echo "Download the release-tarball artifact, check SHA-256 $SHA256, then follow 'First version' in docs/releasing.md."
+              echo "Download the release-tarball artifact, check SHA-256 $SHA256, then follow docs/releasing.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$MODE" = direct ]; then
+            {
+              echo "### Before you approve the npm-release environment (direct publication)"
+              echo "1. Run \`npm view @dxbmark/icons versions --json\`. $VERSION must not be listed."
+              echo "2. Approving publishes $VERSION once, with provenance. The job never retries. A published version can never be replaced."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             {
@@ -234,3 +235,172 @@ jobs:
             echo "2. Approve only with \`npm stage approve <stage-id>\` (2FA)."
             echo "3. Afterwards \`npm view @dxbmark/icons@$VERSION dist.integrity\` must be $SHA512."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish the exact tested tarball on npm (direct, with provenance)
+    needs: package
+    # Only in the explicit direct mode, only for a v* tag in DXBMARK/icons, and only from a public repository:
+    # Trusted Publishing gives provenance only for public repositories and public packages.
+    if: >-
+      needs.package.outputs.mode == 'direct' &&
+      github.repository == 'DXBMARK/icons' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      !github.event.repository.private
+    # GitHub-hosted only: npm Trusted Publishing does not accept self-hosted runners.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Protected environment: the owner approves the job before it runs. The trusted publisher on npm is bound
+    # to DXBMARK/icons, release.yml and this environment.
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      submitted: ${{ steps.publish.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history, so the tagged commit can be checked against main again.
+          fetch-depth: 0
+          sparse-checkout: |
+            scripts/release
+            scripts/lib
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-tarball
+          path: release
+      # No registry-url here: setup-node would write an .npmrc that reads NODE_AUTH_TOKEN. npm uses the OIDC
+      # credential only when no token is configured, so none is.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Pinned npm version. Trusted Publishing needs npm 11.5.1 or later.
+      - name: Use the pinned npm CLI
+        run: npm install -g npm@11.21.3 --ignore-scripts
+      - name: Check the repository, the tag and that the tagged commit is on main
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          test "$REPO" = "DXBMARK/icons" || { echo "This workflow publishes only from DXBMARK/icons, not $REPO"; exit 1; }
+          case "$GITHUB_REF" in refs/tags/v[0-9]*) ;; *) echo "Not a release tag: $GITHUB_REF"; exit 1 ;; esac
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main || { echo "Tagged commit $GITHUB_SHA is not on main"; exit 1; }
+      - name: Verify the tested tarball bytes, manifest and licence again
+        env:
+          TGZ: ${{ needs.package.outputs.tgz }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+          SHA512: ${{ needs.package.outputs.sha512 }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          cd release
+          if [ "$(find . -maxdepth 1 -name '*.tgz' | wc -l)" != 1 ] || [ ! -f "$TGZ" ]; then echo "Expected exactly the tested tarball $TGZ"; exit 1; fi
+          test "$(sha256sum "$TGZ" | cut -d' ' -f1)" = "$SHA256" || { echo "SHA-256 is not the tested value"; exit 1; }
+          test "sha512-$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)" = "$SHA512" || { echo "SHA-512 is not the tested value"; exit 1; }
+          sha256sum -c "$TGZ.sha256"
+          tar -xzOf "$TGZ" package/package.json > "$RUNNER_TEMP/manifest.json"
+          node ../scripts/release/release-checks.mjs manifest "$RUNNER_TEMP/manifest.json" "$GITHUB_REF_NAME"
+          test "$(node -p "require(process.env.RUNNER_TEMP + '/manifest.json').version")" = "$VERSION" || { echo "Version differs from the checked tarball"; exit 1; }
+          tar -xzOf "$TGZ" package/LICENSE > "$RUNNER_TEMP/LICENSE"
+          tar -xzOf "$TGZ" package/THIRD_PARTY_NOTICES.md > "$RUNNER_TEMP/NOTICES.md"
+          node ../scripts/release/release-checks.mjs licence "$RUNNER_TEMP/LICENSE" "$RUNNER_TEMP/NOTICES.md"
+      - name: Make sure no npm token is configured (OIDC only)
+        run: |
+          test -z "${NODE_AUTH_TOKEN:-}" || { echo "NODE_AUTH_TOKEN is set. This job publishes only with OIDC."; exit 1; }
+          test -z "${NPM_TOKEN:-}" || { echo "NPM_TOKEN is set. This job publishes only with OIDC."; exit 1; }
+          if npm config list --json | grep -q '_authToken'; then echo "An npm auth token is configured. This job publishes only with OIDC."; exit 1; fi
+      - name: Ask the official npm registry again, immediately before publishing (fails closed, no retry)
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          set +e
+          STATE=$(node scripts/release/release-checks.mjs registry "$VERSION")
+          CODE=$?
+          set -e
+          test "$CODE:$STATE" = "0:absent" || { echo "Registry answer: $STATE (exit $CODE). Only a clear 'absent' allows publishing."; exit 1; }
+      # The file argument publishes the tested tarball itself: nothing is packed or rebuilt, and no lifecycle
+      # script runs. Provenance is generated automatically for OIDC publishes from a public repository.
+      # One attempt only. npm refuses a version that is already published.
+      - name: Publish the tested tarball (one attempt)
+        id: publish
+        env:
+          TGZ: ${{ needs.package.outputs.tgz }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          TAG=$(node scripts/release/release-checks.mjs dist-tag "$VERSION")
+          npm publish "./release/$TGZ" \
+            --access public \
+            --tag "$TAG" \
+            --ignore-scripts \
+            --registry https://registry.npmjs.org/
+      - name: After a failed or unclear publication
+        if: ${{ failure() && steps.publish.conclusion == 'failure' }}
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          {
+            echo "### Publication failed or its result is unclear"
+            echo "Do not rerun this job. The upload may still have reached npm."
+            echo "Run \`npm view @dxbmark/icons@$VERSION version\` in a few minutes. If the version exists, continue with 'Verifying a publication' in docs/releasing.md. If it does not exist, a new attempt is your decision: see 'When publication fails' in docs/releasing.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify-publication:
+    name: Check what npm serves (read only)
+    needs: [package, publish]
+    if: ${{ needs.publish.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Read only: no id-token, no environment, no credential.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release
+            scripts/lib
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Use the pinned npm CLI
+        run: npm install -g npm@11.21.3 --ignore-scripts
+      - name: Wait for the registry to list the version with the tested integrity and dist-tag (bounded, no publish)
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          SHA512: ${{ needs.package.outputs.sha512 }}
+        run: |
+          set +e
+          STATE=$(node scripts/release/release-checks.mjs published "$VERSION" "$SHA512")
+          CODE=$?
+          set -e
+          case "$CODE:$STATE" in
+            0:confirmed) echo "Confirmed: @dxbmark/icons@$VERSION, integrity $SHA512" >> "$GITHUB_STEP_SUMMARY" ;;
+            20:processing) echo "Submitted, still processing: npm does not list $VERSION yet. Check again later; do not publish again."; exit 1 ;;
+            21:mismatch) echo "Verification FAILED: npm serves something other than the tested tarball or the dist-tag is wrong."; exit 1 ;;
+            *) echo "Verification unclear ($STATE, exit $CODE). Do not publish again."; exit 1 ;;
+          esac
+      - name: Download what npm serves and compare its bytes with the tested tarball
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+          SHA512: ${{ needs.package.outputs.sha512 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/served" && cd "$RUNNER_TEMP/served"
+          npm pack "@dxbmark/icons@$VERSION" --ignore-scripts --registry https://registry.npmjs.org/ > /dev/null
+          TGZ=$(find . -maxdepth 1 -name '*.tgz' -printf '%f\n')
+          test "$(sha256sum "$TGZ" | cut -d' ' -f1)" = "$SHA256" || { echo "Served SHA-256 differs from the tested tarball"; exit 1; }
+          test "sha512-$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)" = "$SHA512" || { echo "Served SHA-512 differs from the tested tarball"; exit 1; }
+      - name: Clean install with lifecycle scripts off, registry signatures and provenance
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/install" && cd "$RUNNER_TEMP/install"
+          npm init -y > /dev/null
+          npm install "@dxbmark/icons@$VERSION" --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org/
+          node --input-type=module -e "const m = await import('@dxbmark/icons/data'); if (!Object.keys(m).length) process.exit(1)"
+          # Verifies the registry signatures and the provenance attestations of what was installed.
+          npm audit signatures --registry https://registry.npmjs.org/
+          node "$GITHUB_WORKSPACE/scripts/release/release-checks.mjs" attestations "$VERSION"
+          echo "Clean install, registry signatures and provenance verified for $VERSION" >> "$GITHUB_STEP_SUMMARY"
