@@ -45,4 +45,4 @@ The renderer is not a general SVG sanitiser. Do not use it to clean arbitrary th
 
 - Releases are built and submitted by GitHub Actions with npm Trusted Publishing. No long-lived npm token is stored anywhere.
 - Every release is staged first and approved by a maintainer with two-factor authentication before it becomes public.
-- Published versions carry npm provenance, so you can check which commit and workflow built them.
+- Versions published from GitHub Actions carry npm provenance, so you can check which commit and workflow built them. The first version is staged by the owner by hand from the CI-tested tarball and has no provenance statement.

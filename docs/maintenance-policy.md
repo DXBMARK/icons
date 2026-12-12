@@ -67,5 +67,5 @@ Every change runs `scripts/verify.sh` (build, lint, format, unit and renderer te
 
 1. A release pull request sets the version and changelog. `"private": true` is removed only in an approved release pull request.
 2. Pushing the matching `v` tag runs every CI check on that commit, then builds and tests one tarball.
-3. A maintainer approves the protected `npm-release` environment. The tested tarball, checked by SHA-256, is submitted to npm staged publishing with provenance.
+3. The owner checks npm's staging queue, then approves the protected `npm-release` environment. The tested tarball, checked by SHA-256 and SHA-512, is submitted once to npm staged publishing. The first version is staged by the owner by hand, as [releasing.md](releasing.md) describes.
 4. The DXBMARK owner reviews and approves the staged version on npm with two-factor authentication. Only then is it public.

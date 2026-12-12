@@ -4,6 +4,10 @@ version: 2
 # Dependabot alerts and security updates are separate and keep working.
 # After the freeze, set the limit back (npm 3, actions 2). Updates are monthly and grouped;
 # major versions are never grouped and are reviewed one at a time. Nothing is merged automatically.
+# rebase-strategy: disabled applies to new pull requests. GitHub does not say it stops rebases of a
+# pull request that is already open, and Dependabot rebases an open pull request until it has gone
+# unmerged for 30 days. So an existing Dependabot pull request may still be rebased, and start a CI
+# run, for up to 30 days after it was opened.
 updates:
   - package-ecosystem: npm
     directory: /

@@ -1,14 +1,20 @@
 name: Release (staged)
 
-# Submits the exact tested tarball to npm's staging area with Trusted Publishing (OIDC). Nothing
-# becomes public until a maintainer checks the staged tarball's checksum and approves it on
-# npmjs.com or with `npm stage approve <stage-id>`, with 2FA. No npm token is stored anywhere.
-# The first version of @dxbmark/icons is staged by the owner (see docs/releasing.md), because npm
-# can only bind a trusted publisher to a package that already exists.
+# Releases the exact tarball that full CI tested. It never publishes directly: at most it submits
+# that tarball to npm's staging area, and nothing becomes installable until the owner checks it
+# and approves it with 2FA (`npm stage approve`). No npm token is stored anywhere.
 #
-# Gate: full CI validation (all Node versions, browser and accessibility tests, framework
-# builds) runs on the tagged commit. The tarball that passed verify.sh is uploaded once and
-# that exact file, checked by SHA-256, is what gets staged. Nothing is rebuilt after CI.
+# Two explicit modes, set by the repository variable NPM_RELEASE_MODE (see docs/releasing.md):
+#   bootstrap  (the default, also when the variable is unset)  Full CI, checks, checksums and the
+#              release-tarball artifact. Nothing is sent to npm. Used for the first version,
+#              which the owner stages by hand because npm can bind a trusted publisher only to
+#              a package that already exists.
+#   stage      As above, then, after the owner approves the npm-release environment, one
+#              `npm stage publish` of the tested tarball with a short-lived OIDC credential.
+#
+# Every registry check fails closed. A network error, HTTP 429, an authentication error or an
+# outage is never read as "this version does not exist". Staging is never retried by the
+# workflow: after any unclear result the owner checks `npm stage list` before anything else.
 
 on:
   push:
@@ -20,6 +26,9 @@ permissions:
 concurrency:
   group: release
   cancel-in-progress: false
+
+env:
+  npm_config_registry: https://registry.npmjs.org/
 
 jobs:
   checks:
@@ -33,7 +42,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      tgz: ${{ steps.sum.outputs.tgz }}
+      version: ${{ steps.sum.outputs.version }}
       sha256: ${{ steps.sum.outputs.sha256 }}
+      sha512: ${{ steps.sum.outputs.sha512 }}
+      mode: ${{ steps.mode.outputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,95 +60,166 @@ jobs:
           name: package-tarball
           path: tarball
       - run: node scripts/check-release-readiness.mjs
-      - name: Check the tag matches the tarball version and the tarball is marked for release
+      - name: Check the repository and the release tag
+        env:
+          REPO: ${{ github.repository }}
         run: |
-          mkdir -p "$RUNNER_TEMP/tgz" && tar -xzf tarball/*.tgz -C "$RUNNER_TEMP/tgz"
-          VERSION=$(node -p "require(process.env.RUNNER_TEMP + '/tgz/package/package.json').version")
-          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match package version $VERSION"; exit 1; }
-          node -e "const p=require(process.env.RUNNER_TEMP + '/tgz/package/package.json'); if (p.private) { console.error('The package is private. Remove private only in an approved release PR.'); process.exit(1) }"
-          ! grep -q '^DRAFT' "$RUNNER_TEMP/tgz/package/LICENSE"
-      - id: sum
+          test "$REPO" = "DXBMARK/icons" || { echo "This workflow releases only from DXBMARK/icons, not $REPO"; exit 1; }
+          case "$GITHUB_REF" in refs/tags/v[0-9]*) ;; *) echo "Not a release tag: $GITHUB_REF"; exit 1 ;; esac
+      - name: Record the tarball's checksums and check its manifest without unpacking it
+        id: sum
         run: |
-          cd tarball && TGZ=$(ls *.tgz) && sha256sum "$TGZ" | tee "$TGZ.sha256" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "sha256=$(cut -d' ' -f1 "$TGZ.sha256")" >> "$GITHUB_OUTPUT"
+          cd tarball
+          test "$(find . -maxdepth 1 -name '*.tgz' | wc -l)" = 1 || { echo "Expected exactly one tarball"; exit 1; }
+          TGZ=$(find . -maxdepth 1 -name '*.tgz' -printf '%f\n')
+          tar -xzOf "$TGZ" package/package.json > "$RUNNER_TEMP/manifest.json"
+          node ../scripts/release/release-checks.mjs manifest "$RUNNER_TEMP/manifest.json" "$GITHUB_REF_NAME"
+          if tar -xzOf "$TGZ" package/LICENSE | grep -q '^DRAFT'; then echo "LICENSE is still a draft"; exit 1; fi
+          sha256sum "$TGZ" > "$TGZ.sha256"
+          echo "sha512-$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)  $TGZ" > "$TGZ.sha512"
+          {
+            echo "tgz=$TGZ"
+            echo "version=$(node -p "require(process.env.RUNNER_TEMP + '/manifest.json').version")"
+            echo "sha256=$(cut -d' ' -f1 "$TGZ.sha256")"
+            echo "sha512=$(cut -d' ' -f1 "$TGZ.sha512")"
+          } >> "$GITHUB_OUTPUT"
+          { echo "### Tested tarball"; echo '```'; cat "$TGZ.sha256" "$TGZ.sha512"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Ask the official npm registry whether this version exists (fails closed, no retry)
+        id: registry
+        env:
+          VERSION: ${{ steps.sum.outputs.version }}
+        run: |
+          set +e
+          STATE=$(node scripts/release/release-checks.mjs registry "$VERSION")
+          CODE=$?
+          set -e
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+          case "$CODE:$STATE" in
+            0:absent | 10:package-missing) echo "Registry: $STATE" >> "$GITHUB_STEP_SUMMARY" ;;
+            11:published) echo "@dxbmark/icons@$VERSION is already published. Nothing will be staged."; exit 1 ;;
+            *) echo "The registry answer was unclear ($STATE, exit $CODE). An unclear answer never counts as 'not published'."; exit 1 ;;
+          esac
+      - name: Decide the release mode (default bootstrap, never stages without an explicit setting)
+        id: mode
+        env:
+          MODE: ${{ vars.NPM_RELEASE_MODE }}
+          STATE: ${{ steps.registry.outputs.state }}
+          VERSION: ${{ steps.sum.outputs.version }}
+          SHA256: ${{ steps.sum.outputs.sha256 }}
+        run: |
+          case "${MODE:-bootstrap}" in
+            bootstrap) MODE=bootstrap ;;
+            stage)
+              if [ "$STATE" = package-missing ]; then
+                echo "NPM_RELEASE_MODE is 'stage' but the package does not exist yet, so no trusted publisher can exist. Use bootstrap."; exit 1
+              fi ;;
+            *) echo "NPM_RELEASE_MODE must be 'bootstrap' or 'stage', not '$MODE'"; exit 1 ;;
+          esac
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = bootstrap ]; then
+            {
+              echo "### Bootstrap mode: nothing was sent to npm"
+              echo "Download the release-tarball artifact, check SHA-256 $SHA256, then follow 'First version' in docs/releasing.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Before you approve the npm-release environment"
+              echo "1. Run \`npm stage list @dxbmark/icons\` with your own npm session. If any entry for $VERSION is waiting, reject the environment and deal with that entry first."
+              echo "2. Approve only if the queue holds nothing for $VERSION. The job stages once and never retries."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-tarball
           path: |
             tarball/*.tgz
             tarball/*.tgz.sha256
+            tarball/*.tgz.sha512
             tarball/sbom.cdx.json
           retention-days: 30
 
   stage:
     name: Stage the exact tested tarball on npm
     needs: package
-    # Trusted Publishing gives provenance only for public repositories, and the package is public.
-    if: ${{ !github.event.repository.private }}
+    # Only in the explicit stage mode, and only from a public repository: Trusted Publishing
+    # gives provenance only for public repositories and public packages.
+    if: ${{ needs.package.outputs.mode == 'stage' && !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Protected environment: a maintainer approves the job before it runs. The npm trusted
-    # publisher is bound to this workflow file and this environment name.
+    # Protected environment: the owner approves the job before it runs, after checking the
+    # staging queue. The trusted publisher is bound to this file and this environment, stage only.
     environment: npm-release
     permissions:
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release
+            scripts/lib
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-tarball
+          path: release
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
+          registry-url: https://registry.npmjs.org/
           package-manager-cache: false
       # Pinned npm version. Staged publishing needs npm 11.15.0 or later, Trusted Publishing 11.5.1 or later.
       - name: Use an npm CLI that supports staged publishing
         run: npm install -g npm@11.21.3
-      - name: Verify the tested tarball and read its manifest without unpacking it
-        id: meta
+      - name: Verify the tested tarball bytes and its manifest again
         env:
-          EXPECTED_SHA256: ${{ needs.package.outputs.sha256 }}
-        run: |
-          TGZ=$(ls *.tgz)
-          test "$(ls *.tgz | wc -l)" = 1
-          ACTUAL=$(sha256sum "$TGZ" | cut -d' ' -f1)
-          test "$ACTUAL" = "$EXPECTED_SHA256" || { echo "Checksum $ACTUAL is not the tested $EXPECTED_SHA256"; exit 1; }
-          sha256sum -c "$TGZ.sha256"
-          tar -xzOf "$TGZ" package/package.json > manifest.json
-          node -e "const p=require('./manifest.json'); if (p.name !== '@dxbmark/icons' || p.private || 'v'+p.version !== process.env.GITHUB_REF_NAME) process.exit(1)"
-          VERSION=$(node -p "require('./manifest.json').version")
-          case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
-          {
-            echo "tgz=$TGZ"
-            echo "version=$VERSION"
-            echo "tag=$TAG"
-            echo "sha512=$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)"
-          } >> "$GITHUB_OUTPUT"
-          echo "Tested tarball $TGZ, SHA-256 $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
-      - name: Refuse a version that npm already holds (no second staging attempt)
-        env:
-          VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          if npm view "@dxbmark/icons@$VERSION" version --registry https://registry.npmjs.org 2>/dev/null | grep -q .; then
-            echo "@dxbmark/icons@$VERSION is already on npm. Nothing is staged."; exit 1
-          fi
-      # The file argument stages the tested tarball itself. Nothing is packed or rebuilt here.
-      # No --provenance flag: Trusted Publishing adds provenance automatically for a public repository.
-      - name: Submit the tested tarball to the npm staging area
-        env:
-          TGZ: ${{ steps.meta.outputs.tgz }}
-          TAG: ${{ steps.meta.outputs.tag }}
-        run: npm stage publish "./$TGZ" --access public --tag "$TAG"
-      - name: Record what the maintainer must check before approving
-        env:
-          TGZ: ${{ steps.meta.outputs.tgz }}
-          SHA512: ${{ steps.meta.outputs.sha512 }}
+          TGZ: ${{ needs.package.outputs.tgz }}
           SHA256: ${{ needs.package.outputs.sha256 }}
+          SHA512: ${{ needs.package.outputs.sha512 }}
+        run: |
+          cd release
+          if [ "$(find . -maxdepth 1 -name '*.tgz' | wc -l)" != 1 ] || [ ! -f "$TGZ" ]; then echo "Expected exactly the tested tarball $TGZ"; exit 1; fi
+          test "$(sha256sum "$TGZ" | cut -d' ' -f1)" = "$SHA256" || { echo "SHA-256 is not the tested value"; exit 1; }
+          test "sha512-$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)" = "$SHA512" || { echo "SHA-512 is not the tested value"; exit 1; }
+          sha256sum -c "$TGZ.sha256"
+          tar -xzOf "$TGZ" package/package.json > "$RUNNER_TEMP/manifest.json"
+          node ../scripts/release/release-checks.mjs manifest "$RUNNER_TEMP/manifest.json" "$GITHUB_REF_NAME"
+      - name: Ask the official npm registry again (fails closed, no retry)
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          set +e
+          STATE=$(node scripts/release/release-checks.mjs registry "$VERSION")
+          CODE=$?
+          set -e
+          test "$CODE:$STATE" = "0:absent" || { echo "Registry answer: $STATE (exit $CODE). Only a clear 'absent' allows staging."; exit 1; }
+      # The file argument stages the tested tarball itself. Nothing is packed or rebuilt here.
+      # One attempt only. npm refuses a version that is already staged or published.
+      - name: Submit the tested tarball to the npm staging area (one attempt)
+        id: stage
+        env:
+          TGZ: ${{ needs.package.outputs.tgz }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
+          npm stage publish "./release/$TGZ" --access public --tag "$TAG" --registry https://registry.npmjs.org/
+      - name: After a failed or unclear staging attempt
+        if: ${{ failure() && steps.stage.conclusion == 'failure' }}
+        run: |
+          {
+            echo "### Staging failed or its result is unclear"
+            echo "Do not rerun this job. The submission may still have reached npm."
+            echo "Run \`npm stage list @dxbmark/icons\` with your own npm session. If an entry for this version is waiting, review it with \`npm stage download <stage-id>\`, then approve or reject it. If nothing is waiting, a new attempt is your decision."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record what the owner must check before approving
+        env:
+          SHA256: ${{ needs.package.outputs.sha256 }}
+          SHA512: ${{ needs.package.outputs.sha512 }}
+          VERSION: ${{ needs.package.outputs.version }}
         run: |
           {
             echo "### Staged, not published"
-            echo "Before approving, run \`npm stage list @dxbmark/icons\` and \`npm stage download <stage-id>\`, then compare the SHA-256 of the downloaded tarball with $SHA256."
-            echo "Approve only with \`npm stage approve <stage-id>\` (2FA)."
-            echo "After approval, \`npm view @dxbmark/icons@<version> dist.integrity\` must equal sha512-$SHA512"
+            echo "1. \`npm stage list @dxbmark/icons\`, then \`npm stage download <stage-id>\`. The downloaded tarball's SHA-256 must be $SHA256."
+            echo "2. Approve only with \`npm stage approve <stage-id>\` (2FA)."
+            echo "3. Afterwards \`npm view @dxbmark/icons@$VERSION dist.integrity\` must be $SHA512."
           } >> "$GITHUB_STEP_SUMMARY"

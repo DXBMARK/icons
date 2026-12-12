@@ -14,6 +14,13 @@ A successful build alone does not show that a release is safe. The earlier relea
 - `pages.yml` runs only when started by hand with the word `deploy`, from `main`, on a public repository.
 - External GitHub Actions are pinned to commit SHAs. Jobs have read-only permissions unless they need more. Pull requests from forks run without secrets.
 
+## Amendment, 12 December 2026
+
+- The release workflow has two explicit modes, set by the repository variable `NPM_RELEASE_MODE`. Unset or `bootstrap` (the default) never contacts npm with a credential and only produces the checked tarball. `stage` is needed for any staging.
+- Registry checks use only `https://registry.npmjs.org/` and fail closed: an unclear answer stops the release and never counts as "not published".
+- Staging is attempted once and never retried by the workflow. The owner checks the staging queue before approving the environment and before any recovery.
+- The tarball's SHA-256 and SHA-512 are recorded once and checked again before staging. Details: [releasing.md](releasing.md).
+
 ## Consequences
 
 Releases take longer, and a release cannot happen until the browser baselines are reviewed and committed. That is intended.
