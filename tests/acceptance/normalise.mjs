@@ -11,7 +11,7 @@ export function stripHtmlComments(s) {
   let prev;
   do {
     prev = out;
-    out = out.replace(/<!--[\s\S]*?-->/g, '');
+    out = out.replace(/<!--[\s\S]*?--!?>/g, '');
   } while (out !== prev);
   do {
     prev = out;

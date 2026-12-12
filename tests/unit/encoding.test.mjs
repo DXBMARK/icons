@@ -82,10 +82,15 @@ describe('HTML comment removal for SSR comparison (alert 4)', () => {
     ['a --> b', 'a  b'],
     ['a --!> b', 'a  b'],
     ['<<!---->!-- -->', ''],
+    ['<p><!-- a --!>visible</p>', '<p>visible</p>'],
+    ['<!-- a --!>visible<!-- b -->', 'visible'],
+    ['<!-- a -->visible<!-- b --!>', 'visible'],
   ])('%j becomes %j', (input, out) => {
     const r = stripHtmlComments(input);
     expect(r).toBe(out);
-    expect(r).not.toMatch(/<!--|-->/);
+    expect(r).not.toContain('<!--');
+    expect(r).not.toContain('-->');
+    expect(r).not.toContain('--!>');
   });
   it('normalises whitespace and Vue scope attributes as before', () => {
     expect(normaliseMarkup('<svg data-v-1a2b  class="x"><!-- c -->\n<path d="M0"/></svg>')).toBe(
