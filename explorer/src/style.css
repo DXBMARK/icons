@@ -229,8 +229,6 @@ select:focus-visible,
 .viewport {
   flex: 1;
   overflow-y: auto;
-  /* The scrollbar's space is kept from the first paint, so the grid does not narrow when the catalogue loads. */
-  scrollbar-gutter: stable;
   position: relative;
   border: 1px solid var(--line);
   border-radius: 14px;
