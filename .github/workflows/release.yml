@@ -1,8 +1,10 @@
 name: Release (staged)
 
-# Submits a release to npm's staging area with Trusted Publishing (OIDC). Nothing becomes
-# public until a maintainer approves the staged version on npmjs.com or with
-# `npm stage approve <stage-id>`, with 2FA. No npm token is stored in this repository.
+# Submits the exact tested tarball to npm's staging area with Trusted Publishing (OIDC). Nothing
+# becomes public until a maintainer checks the staged tarball's checksum and approves it on
+# npmjs.com or with `npm stage approve <stage-id>`, with 2FA. No npm token is stored anywhere.
+# The first version of @dxbmark/icons is staged by the owner (see docs/releasing.md), because npm
+# can only bind a trusted publisher to a package that already exists.
 #
 # Gate: full CI validation (all Node versions, browser and accessibility tests, framework
 # builds) runs on the tagged commit. The tarball that passed verify.sh is uploaded once and
@@ -66,10 +68,14 @@ jobs:
           retention-days: 30
 
   stage:
-    name: Stage on npm
+    name: Stage the exact tested tarball on npm
     needs: package
+    # Trusted Publishing gives provenance only for public repositories, and the package is public.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
-    # Protected environment: a maintainer approves the job before it runs.
+    timeout-minutes: 10
+    # Protected environment: a maintainer approves the job before it runs. The npm trusted
+    # publisher is bound to this workflow file and this environment name.
     environment: npm-release
     permissions:
       contents: read
@@ -83,21 +89,53 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      # Pinned npm version. Staged publishing needs npm 11.15.0 or later.
+      # Pinned npm version. Staged publishing needs npm 11.15.0 or later, Trusted Publishing 11.5.1 or later.
       - name: Use an npm CLI that supports staged publishing
         run: npm install -g npm@11.21.3
-      - name: Verify the tested tarball, unpack it unchanged
+      - name: Verify the tested tarball and read its manifest without unpacking it
+        id: meta
         env:
           EXPECTED_SHA256: ${{ needs.package.outputs.sha256 }}
         run: |
           TGZ=$(ls *.tgz)
-          test "$(sha256sum "$TGZ" | cut -d' ' -f1)" = "$EXPECTED_SHA256"
+          test "$(ls *.tgz | wc -l)" = 1
+          ACTUAL=$(sha256sum "$TGZ" | cut -d' ' -f1)
+          test "$ACTUAL" = "$EXPECTED_SHA256" || { echo "Checksum $ACTUAL is not the tested $EXPECTED_SHA256"; exit 1; }
           sha256sum -c "$TGZ.sha256"
-          mkdir tested && tar -xzf "$TGZ" -C tested
-          node -e "const p=require('./tested/package/package.json'); if (p.private || 'v'+p.version !== process.env.GITHUB_REF_NAME) process.exit(1)"
-      - name: Submit the tested files to the npm staging area
-        working-directory: tested/package
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
+          tar -xzOf "$TGZ" package/package.json > manifest.json
+          node -e "const p=require('./manifest.json'); if (p.name !== '@dxbmark/icons' || p.private || 'v'+p.version !== process.env.GITHUB_REF_NAME) process.exit(1)"
+          VERSION=$(node -p "require('./manifest.json').version")
           case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
-          npm stage publish --ignore-scripts --provenance --tag "$TAG"
+          {
+            echo "tgz=$TGZ"
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "sha512=$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tested tarball $TGZ, SHA-256 $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Refuse a version that npm already holds (no second staging attempt)
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          if npm view "@dxbmark/icons@$VERSION" version --registry https://registry.npmjs.org 2>/dev/null | grep -q .; then
+            echo "@dxbmark/icons@$VERSION is already on npm. Nothing is staged."; exit 1
+          fi
+      # The file argument stages the tested tarball itself. Nothing is packed or rebuilt here.
+      # No --provenance flag: Trusted Publishing adds provenance automatically for a public repository.
+      - name: Submit the tested tarball to the npm staging area
+        env:
+          TGZ: ${{ steps.meta.outputs.tgz }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: npm stage publish "./$TGZ" --access public --tag "$TAG"
+      - name: Record what the maintainer must check before approving
+        env:
+          TGZ: ${{ steps.meta.outputs.tgz }}
+          SHA512: ${{ steps.meta.outputs.sha512 }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          {
+            echo "### Staged, not published"
+            echo "Before approving, run \`npm stage list @dxbmark/icons\` and \`npm stage download <stage-id>\`, then compare the SHA-256 of the downloaded tarball with $SHA256."
+            echo "Approve only with \`npm stage approve <stage-id>\` (2FA)."
+            echo "After approval, \`npm view @dxbmark/icons@<version> dist.integrity\` must equal sha512-$SHA512"
+          } >> "$GITHUB_STEP_SUMMARY"

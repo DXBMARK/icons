@@ -11,6 +11,8 @@ updates:
       interval: monthly
       timezone: Asia/Dubai
     open-pull-requests-limit: 0
+    # Freeze: do not rebase open pull requests when main changes (each rebase starts a CI run).
+    rebase-strategy: disabled
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
@@ -29,6 +31,8 @@ updates:
       interval: monthly
       timezone: Asia/Dubai
     open-pull-requests-limit: 0
+    # Freeze: do not rebase open pull requests when main changes (each rebase starts a CI run).
+    rebase-strategy: disabled
     groups:
       actions-minor-and-patch:
         update-types: [minor, patch]
