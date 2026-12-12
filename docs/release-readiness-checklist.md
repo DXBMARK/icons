@@ -1,6 +1,6 @@
 # Release-readiness checklist
 
-Status on 10 December 2026 for `1.0.0-rc.1`. The package stays `"private": true`. Nothing is published.
+Historical record: status on 10 December 2026 for `1.0.0-rc.1`. For the current release procedure and test coverage see [releasing.md](./releasing.md) and [known-limitations.md](./known-limitations.md). Nothing is published.
 
 ## Done and verified
 

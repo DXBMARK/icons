@@ -403,8 +403,9 @@ const prov = {
     'third-party-brand-marks (not recoloured)': counts.trademarkIcons,
     'compatibility-aliases': Object.keys(ALIASES).length + lreg.size,
     'designer-files-2025': 'excluded',
-    'rejected-design-samples': 'excluded (private history only)',
   },
+  sourcePolicy:
+    'Built only from the pinned Tabler Icons release above and the DXBMARK colour-role sources in this repository. No other design material is included.',
 };
 fs.writeFileSync(path.join(PKG, 'PROVENANCE.json'), JSON.stringify(prov, null, 2));
 // Guard: no rejected design material and no unapproved variant anywhere

@@ -51,6 +51,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history of every branch, so the tagged commit can be checked against main.
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -66,6 +68,13 @@ jobs:
         run: |
           test "$REPO" = "DXBMARK/icons" || { echo "This workflow releases only from DXBMARK/icons, not $REPO"; exit 1; }
           case "$GITHUB_REF" in refs/tags/v[0-9]*) ;; *) echo "Not a release tag: $GITHUB_REF"; exit 1 ;; esac
+      - name: Check the tagged commit is part of main's history
+        run: |
+          git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null || { echo "origin/main is not available"; exit 1; }
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "Tagged commit $GITHUB_SHA is not on main. Release tags must point at a commit merged into main."; exit 1
+          fi
+          echo "Tagged commit $GITHUB_SHA is on main" >> "$GITHUB_STEP_SUMMARY"
       - name: Record the tarball's checksums and check its manifest without unpacking it
         id: sum
         run: |
@@ -74,7 +83,9 @@ jobs:
           TGZ=$(find . -maxdepth 1 -name '*.tgz' -printf '%f\n')
           tar -xzOf "$TGZ" package/package.json > "$RUNNER_TEMP/manifest.json"
           node ../scripts/release/release-checks.mjs manifest "$RUNNER_TEMP/manifest.json" "$GITHUB_REF_NAME"
-          if tar -xzOf "$TGZ" package/LICENSE | grep -q '^DRAFT'; then echo "LICENSE is still a draft"; exit 1; fi
+          tar -xzOf "$TGZ" package/LICENSE > "$RUNNER_TEMP/LICENSE" || { echo "LICENSE is missing from the tarball"; exit 1; }
+          tar -xzOf "$TGZ" package/THIRD_PARTY_NOTICES.md > "$RUNNER_TEMP/NOTICES.md" || { echo "THIRD_PARTY_NOTICES.md is missing from the tarball"; exit 1; }
+          node ../scripts/release/release-checks.mjs licence "$RUNNER_TEMP/LICENSE" "$RUNNER_TEMP/NOTICES.md"
           sha256sum "$TGZ" > "$TGZ.sha256"
           echo "sha512-$(openssl dgst -sha512 -binary "$TGZ" | base64 -w0)  $TGZ" > "$TGZ.sha512"
           {

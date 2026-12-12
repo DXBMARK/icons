@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-10",
-  "package": "1.0.0-rc.2",
+  "package": "1.0.0",
   "upstream": {
     "package": "@tabler/icons",
     "version": "3.56.0",
@@ -21,7 +21,7 @@
     "original-dxbmark-geometry": 0,
     "third-party-brand-marks (not recoloured)": 388,
     "compatibility-aliases": 261,
-    "designer-files-2025": "excluded",
-    "rejected-design-samples": "excluded (private history only)"
-  }
+    "designer-files-2025": "excluded"
+  },
+  "sourcePolicy": "Built only from the pinned Tabler Icons release above and the DXBMARK colour-role sources in this repository. No other design material is included."
 }

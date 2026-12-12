@@ -315,7 +315,7 @@ import { toSvg, variantsOf } from './render.js';
       ],
       [
         'Licence',
-        'MIT (Tabler Icons, Copyright (c) 2020-2026 Pawel Kuna). DXBMARK library code: MIT, final wording pending approval.',
+        'MIT. DXBMARK library code, DXBMARK Core artwork and Premium Duotone colour roles: Copyright (c) 2026 DXBMARK LLC. Icon geometry from Tabler Icons: Copyright (c) 2020-2026 Paweł Kuna.',
       ],
       [
         'Artwork',
