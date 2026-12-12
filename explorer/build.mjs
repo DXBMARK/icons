@@ -93,6 +93,33 @@ const cells = first
       `<div class="cell">${toSvg(data, { ...svgOpts, variant })}<span>${esc(name)}</span></div>`,
   )
   .join('');
+// The three option groups in the tools row, in the default state app.js starts from (seg() in app.js).
+// Drawn at build time so the row does not grow when app.js runs; disabled until app.js replaces them.
+// Keep these lists in step with COLLS, PRESETS and BGS in explorer/src/app.js.
+const segButtons = (list, current) =>
+  list
+    .map(
+      ([v, l]) =>
+        `<button type="button" role="radio" data-v="${esc(v)}" aria-checked="${v === current}" disabled>${esc(l)}</button>`,
+    )
+    .join('');
+const COLLS = [
+  ['all', 'All'],
+  ['outline', 'Technology Outline'],
+  ['duotone', 'Premium Duotone'],
+  ['filled', 'Filled'],
+  ['core', 'DXBMARK Core'],
+  ['lucide', 'Lucide names'],
+];
+const PRESETS = [
+  ['brand', 'Brand'],
+  ['mono', 'Mono'],
+  ['custom', 'Custom'],
+];
+const BGS = [
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+];
 let html = fs.readFileSync(path.join(ROOT, 'explorer/src/index.html'), 'utf8');
 const put = (from, to, label) => (html = replaceOnce(html, from, to, label));
 put(
@@ -106,6 +133,21 @@ put(
   'explorer sub-title',
 );
 put('<option value="">All categories</option>', options, 'explorer categories');
+put(
+  '<div class="seg" role="radiogroup" aria-label="Collection" id="coll"></div>',
+  `<div class="seg" role="radiogroup" aria-label="Collection" id="coll">${segButtons(COLLS, 'all')}</div>`,
+  'explorer collections',
+);
+put(
+  '<div class="seg" role="radiogroup" aria-label="Colour preset" id="preset"></div>',
+  `<div class="seg" role="radiogroup" aria-label="Colour preset" id="preset">${segButtons(PRESETS, 'brand')}</div>`,
+  'explorer colour presets',
+);
+put(
+  '<div class="seg" role="radiogroup" aria-label="Background" id="bg"></div>',
+  `<div class="seg" role="radiogroup" aria-label="Background" id="bg">${segButtons(BGS, 'light')}</div>`,
+  'explorer backgrounds',
+);
 put('<p id="foot"></p>', `<p id="foot">${foot}</p>`, 'explorer footer');
 put(
   '<div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div>',

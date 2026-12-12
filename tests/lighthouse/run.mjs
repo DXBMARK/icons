@@ -34,6 +34,20 @@ const PAGES = {
   'landing-mobile': [BASE, MOBILE],
   'explorer-mobile': [`${BASE}explorer/`, MOBILE],
 };
+// First DOM node found in an audit's details, as "selector: snippet", for the summary table.
+const nodeLabel = (v, depth = 0) => {
+  if (!v || typeof v !== 'object' || depth > 6) return null;
+  if (v.type === 'node' && (v.selector || v.snippet))
+    return [v.selector, v.snippet?.slice(0, 100)]
+      .filter(Boolean)
+      .join(': ')
+      .replace(/[\r\n|`]/g, ' ');
+  for (const x of Array.isArray(v) ? v : Object.values(v)) {
+    const r = nodeLabel(x, depth + 1);
+    if (r) return r;
+  }
+  return null;
+};
 const METRICS = {
   FCP: 'first-contentful-paint',
   LCP: 'largest-contentful-paint',
@@ -86,8 +100,11 @@ try {
         metrics: Object.fromEntries(
           Object.entries(METRICS).map(([k, id]) => [k, lhr.audits[id]?.numericValue ?? null]),
         ),
-        lcpElement:
-          lhr.audits['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node?.selector || null,
+        lcpElement: nodeLabel(lhr.audits['largest-contentful-paint-element']?.details),
+        // The elements that moved, largest contribution first, so a layout shift can be traced to its cause.
+        layoutShifts: (lhr.audits['layout-shifts']?.details?.items || [])
+          .slice(0, 5)
+          .map((i) => ({ score: i.score ?? null, element: nodeLabel(i) })),
         runtimeError: lhr.runtimeError?.code || null,
         failedAccessibilityAudits: Object.values(lhr.audits)
           .filter((a) => a.score === 0 && lhr.categories.accessibility.auditRefs.some((x) => x.id === a.id))
@@ -121,6 +138,11 @@ for (const [name, p] of Object.entries(summary.pages)) {
     `| ${name} | ${p.formFactor || '-'} | ${f(s.performance)} | ${f(s.accessibility)} | ${f(s['best-practices'])} | ${f(s.seo)} | ${ms(m.FCP)} | ${ms(m.LCP)} | ${ms(m.TBT)} | ${m.CLS == null ? '-' : m.CLS.toFixed(3)} | ${ms(m.SI)} | ${p.lcpElement ? '`' + String(p.lcpElement).replace(/[|`]/g, '') + '`' : '-'} |`,
   );
 }
+for (const [name, p] of Object.entries(summary.pages))
+  for (const s of p.layoutShifts || [])
+    lines.push(
+      `- layout shift on ${name}: ${s.score == null ? '-' : s.score.toFixed(3)} ${s.element || 'unknown element'}`,
+    );
 if (summary.status) lines.push('', `Lighthouse did not run: ${summary.error}`);
 const text = lines.join('\n') + '\n';
 process.stdout.write(text);
