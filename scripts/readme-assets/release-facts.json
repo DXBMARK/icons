@@ -148,8 +148,8 @@
     "Documentation site at icons.dxbmark.com."
   ],
   "npm": {
-    "published": false,
+    "published": true,
     "distTag": "latest",
-    "_note": "Set published to true after 1.0.0 is approved on npm. distTag latest shows 1.0.0 and later."
+    "_note": "1.0.0 was published to npm on 12 December 2026 (latest). The README shows the live npm badge."
   }
 }
