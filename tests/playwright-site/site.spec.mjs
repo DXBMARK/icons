@@ -38,6 +38,25 @@ test.describe('landing page', () => {
     await page.goto('./');
     await expect(page).toHaveScreenshot('landing.png', { fullPage: true });
   });
+  test('theme toggle, framework tabs and colour playground', async ({ page }) => {
+    await page.goto('./');
+    const theme = page.locator('#theme');
+    await theme.click();
+    const first = await page.locator('html').getAttribute('data-theme');
+    expect(['light', 'dark']).toContain(first);
+    await theme.click();
+    expect(await page.locator('html').getAttribute('data-theme')).not.toBe(first);
+    const tabs = page.getByRole('tab');
+    await tabs.first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#panel-next')).toBeVisible();
+    await expect(page.locator('#panel-react')).toBeHidden();
+    await page.locator('#pg-p').fill('#123456');
+    await expect(page.locator('#pg-code')).toContainText('primaryColor="#123456"');
+    await page.locator('#pg-reset').click();
+    await expect(page.locator('#pg-code')).toContainText('primaryColor="#0A1F46"');
+  });
 });
 
 test.describe('icon explorer', () => {
