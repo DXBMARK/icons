@@ -1,2 +1,76 @@
-import { IconLayoutDashboard, IconUsers, IconChartBar, IconSettings, IconBell, IconSearch, IconLogout, IconUser, IconMail, IconCalendar, IconFileText, IconDownload, IconUpload, IconFilter, IconPlus, IconTrash, IconEdit, IconEye, IconChevronDown, IconChevronRight, IconCheck, IconX, IconAlertCircle, IconInfoCircle, IconRefresh } from 'PKG';
-console.log(IconLayoutDashboard, IconUsers, IconChartBar, IconSettings, IconBell, IconSearch, IconLogout, IconUser, IconMail, IconCalendar, IconFileText, IconDownload, IconUpload, IconFilter, IconPlus, IconTrash, IconEdit, IconEye, IconChevronDown, IconChevronRight, IconCheck, IconX, IconAlertCircle, IconInfoCircle, IconRefresh);
+import { createElement as h } from 'react';
+import {
+  IconServer,
+  IconCloud,
+  IconDatabase,
+  IconSettings,
+  IconUsers,
+  IconMail,
+  IconLock,
+  IconSearch,
+  IconHome,
+  IconBell,
+  IconLayoutDashboard,
+  IconChartBar,
+  IconLogout,
+  IconUser,
+  IconCalendar,
+  IconFileText,
+  IconDownload,
+  IconUpload,
+  IconFilter,
+  IconPlus,
+  IconTrash,
+  IconEdit,
+  IconEye,
+  IconChevronDown,
+  IconChevronRight,
+  IconCheck,
+  IconX,
+  IconAlertCircle,
+  IconInfoCircle,
+  IconRefresh,
+} from 'PKG';
+// A representative admin dashboard: 30 icons rendered as elements with size, colour and stroke props.
+const nav = [
+  IconServer,
+  IconCloud,
+  IconDatabase,
+  IconSettings,
+  IconUsers,
+  IconMail,
+  IconLock,
+  IconSearch,
+  IconHome,
+  IconBell,
+  IconLayoutDashboard,
+  IconChartBar,
+];
+const actions = [
+  IconLogout,
+  IconUser,
+  IconCalendar,
+  IconFileText,
+  IconDownload,
+  IconUpload,
+  IconFilter,
+  IconPlus,
+  IconTrash,
+  IconEdit,
+  IconEye,
+  IconChevronDown,
+  IconChevronRight,
+  IconCheck,
+  IconX,
+  IconAlertCircle,
+  IconInfoCircle,
+  IconRefresh,
+];
+export const Dashboard = () =>
+  h(
+    'div',
+    null,
+    nav.map((I, i) => h(I, { key: i, size: 20, strokeWidth: 1.75 })),
+    actions.map((I, i) => h(I, { key: 'a' + i, size: 16, color: '#0A1F46' })),
+  );
+console.log(Dashboard);

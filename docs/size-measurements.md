@@ -1,43 +1,41 @@
-# Package and bundle size
+# Package size and performance
 
-Measured 10 December 2026 against the tested tarball `dxbmark-icons-1.0.0-rc.1.tgz`, installed in a clean project next to `@tabler/icons-react` 3.56.0, `lucide-react` 1.89.0 and React 19.3.1.
+Measured 10 December 2026 on `dxbmark-icons-1.0.0-rc.1.tgz` (SHA-256 `842dc5fb4bb3326ef46eacfd0cf2a68d47ebe992d61e4a46a942e229fe3a947c`). Raw data: `tests/acceptance/bundle-results-1.0.0-rc.1.json`.
 
 ## Package
 
 | Measure | 1.0.0-rc.1 |
 | --- | --- |
-| Tarball (gzipped) | 3.25 MB (3,252,912 bytes) |
-| Installed (unpacked) | 25.1 MB |
-| Files | 26,100 |
+| Tarball (gzipped) | 3,246,527 B (3.2 MB) |
+| Unpacked | 25,160,402 B (25.2 MB) |
+| Installed in a clean project | 1 package, 25.2 MB (no dependencies) |
+| Files | 26,099 |
+| Build time (`scripts/build.mjs`, all outputs) | 8.1 s on this environment |
+| Explorer catalogue | 2,275,045 B, 523,193 B gzipped |
 
-For comparison, registry unpacked sizes on 10 December 2026: @tabler/icons-react 19.9 MB, @tabler/icons 12.6 MB, lucide-react 37.1 MB, @phosphor-icons/react 33.0 MB, @heroicons/react 3.7 MB. The DXBMARK package holds React components, framework-free data, adapters, three SVG sets (outline, duotone, filled), sprites, Iconify JSON and metadata.
+For comparison, registry unpacked sizes: @tabler/icons-react 19.9 MB, lucide-react 37.1 MB. The DXBMARK package holds React components, framework-free data, eight adapters, three SVG sets, four sprites, Iconify JSON and metadata.
 
 ## Runtime bundle (what an app ships)
 
-esbuild 0.28.2, minified, gzip. React kept external, as in a real app. Bytes.
+esbuild 0.28.2, bundled, minified, ESM, `NODE_ENV=production`, React kept external as in a real app. gzip is Node's zlib at its default level. Same scenario files for every library, with names mapped to the nearest equivalent icon. Bytes.
 
-| Package | Scenario | Minified | Gzipped |
+| Scenario | @dxbmark/icons 1.0.0-rc.1 | @tabler/icons-react 3.56.0 | lucide-react 1.89.0 |
 | --- | --- | --- | --- |
-| @dxbmark/icons | single | 5,412 | 2,557 |
-| @dxbmark/icons | ten | 7,898 | 3,472 |
-| @dxbmark/icons | dashboard | 10,691 | 4,169 |
-| @dxbmark/icons | all | 2,654,158 | 539,052 |
-| @tabler/icons-react | single | 1,545 | 754 |
-| @tabler/icons-react | ten | 4,525 | 1,634 |
-| @tabler/icons-react | dashboard | 8,243 | 2,354 |
-| @tabler/icons-react | all | 3,489,202 | 643,516 |
-| lucide-react | single | 3,871 | 1,882 |
-| lucide-react | ten | 6,051 | 2,752 |
-| lucide-react | dashboard | 9,361 | 3,787 |
-| lucide-react | all | 909,602 | 223,548 |
-| @dxbmark/icons/data (no React) | single | 5,039 | 2,419 |
+| 1 icon | 4,701 min / **2,261 gz** | 1,545 / **754** | 3,871 / **1,882** |
+| 10 icons | 7,185 / **3,163** | 4,525 / **1,634** | 6,051 / **2,752** |
+| 25 icons | 9,976 / **3,857** | 8,243 / **2,354** | 9,361 / **3,787** |
+| Dashboard (30 icons rendered with props) | 11,520 / **4,397** | 10,099 / **2,884** | 10,719 / **4,271** |
+| `import *` (worst case) | 2,654,700 / **539,322** | 3,489,202 / **643,516** | 909,602 / **223,548** |
 
-Scenarios: one icon, ten icons, a 25-icon dashboard, and `import *` (worst case). The last row is one icon rendered to an SVG string without React.
+One icon as an SVG string without React (`@dxbmark/icons/data` and `toSvg`): 5,568 min, 2,619 gz.
 
 ## Reading the numbers
 
-- The shared renderer is a fixed cost of about 1.8 KB gzip over Tabler. It carries duotone, `IconProvider` and, since 1.0.0-rc.1, the input checks in ADR-0003 (about 1 KB of that). After the first icon, each extra icon costs about the same as in Tabler and Lucide.
-- Earlier measurements (913 B for 0.1.0-dev.0, 1,530 B for 0.2.0-dev.0) are superseded by this table.
-- Named imports never pull in the catalogue. `import *` costs 539,052 B gzipped, against 643,516 B for @tabler/icons-react.
+- DXBMARK costs a fixed amount once per app: the shared renderer with duotone, provider defaults, size and stroke parsing, and colour checks. That is why one icon costs 2,261 B against Lucide's 1,882 B and Tabler's 754 B. Each extra icon then costs about as much as in the other libraries: at 25 icons DXBMARK is 70 B above Lucide, at 30 icons with props 126 B above Lucide and about 1.5 KB above Tabler.
+- rc.1 is larger than 0.2.0 (1,530 B for one icon). The difference is the correctness and safety work requested in the review (no `NaN` with CSS sizes, input validation). The first rc.1 build measured 2,711 B. Moving the untrusted-data filter out of the path used by the package's own components brought it to 2,261 B.
+- Tree-shaking works: a named import never pulls in the catalogue. Angular, Nuxt and Astro builds contain only the icons they import (checked in `scripts/framework-builds.sh` outputs).
+- The worst case (`import *`) is smaller than @tabler/icons-react and larger than lucide-react, which has about 1,700 icons against 7,019 components here.
 
-Raw data: `tests/acceptance/bundle-results-1.0.0-rc.1.json`. Reproduce with `node tests/acceptance/bundle-size.mjs` in a project that has the three packages installed.
+## Renderer speed
+
+`toSvg` over all 6,952 data exports, five passes (34,760 renders): 402 ms, about 86,000 icons per second, 68 MB heap for the whole catalogue in Node 22. Browser figures (Explorer ready time, search time, heap) are recorded by the Playwright performance test when it runs.

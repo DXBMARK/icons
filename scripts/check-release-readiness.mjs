@@ -17,9 +17,13 @@ const problems = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (SKIP.has(name) || name.endsWith('-lock.json') || SKIP_PATHS.some((x) => p.slice(ROOT.length + 1) === x)) continue;
+    if (SKIP.has(name) || name.endsWith('-lock.json') || SKIP_PATHS.some((x) => p.slice(ROOT.length + 1) === x))
+      continue;
     const s = statSync(p);
-    if (s.isDirectory()) { walk(p); continue; }
+    if (s.isDirectory()) {
+      walk(p);
+      continue;
+    }
     if (!TEXT.has(extname(name)) || name === 'check-release-readiness.mjs' || name === 'build-readme.mjs') continue;
     const lines = readFileSync(p, 'utf8').split('\n');
     lines.forEach((line, i) => {
@@ -36,7 +40,13 @@ const problems = [];
 const pkgPath = join(ROOT, 'package/package.json');
 if (existsSync(pkgPath)) {
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-  if (pkg.repository?.url !== 'git+https://github.com/DXBMARK/icons.git') problems.push('package/package.json: repository.url must be git+https://github.com/DXBMARK/icons.git for Trusted Publishing');
+  if (pkg.repository?.url !== 'git+https://github.com/DXBMARK/icons.git')
+    problems.push(
+      'package/package.json: repository.url must be git+https://github.com/DXBMARK/icons.git for Trusted Publishing',
+    );
 }
-if (problems.length) { console.error('Release readiness: ' + problems.length + ' item(s) open\n' + problems.join('\n')); process.exit(1); }
+if (problems.length) {
+  console.error('Release readiness: ' + problems.length + ' item(s) open\n' + problems.join('\n'));
+  process.exit(1);
+}
 console.log('Release readiness: no open items');

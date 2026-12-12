@@ -1,53 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-GB">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DXBMARK Icon Explorer: search 6,952 SVG and React icons</title>
-<meta name="description" content="Search every DXBMARK icon: Technology Outline, Premium Duotone, Tabler Filled and DXBMARK Core. Change size, stroke and colours, then copy SVG, React or framework code, or download SVG and PNG.">
-<meta property="og:title" content="DXBMARK Icon Explorer">
-<meta property="og:description" content="Search, customise and download every icon in @dxbmark/icons.">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
-<style>@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("fonts/inter-latin-wght-normal.woff2") format("woff2")}</style>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header class="band top">
-  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true" class="mark"><path d="M5 12l-2 0l9 -9l9 9l-2 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" fill="none" stroke="#F97E1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div><h1>DXBMARK Icon Explorer</h1><p id="sub">Every icon in <code>@dxbmark/icons</code>, from local data.</p><noscript><p>The Explorer needs JavaScript to search the catalogue. Every icon is also available as an SVG file in the package under <code>svg/outline</code>, <code>svg/duotone</code> and <code>svg/filled</code>.</p></noscript></div></div>
-  <div class="facts" id="facts" aria-live="polite"></div>
-</header>
-<div class="band tools" role="search">
-  <label class="q"><span class="vh">Search icons</span><input id="q" type="search" placeholder="Search by name, keyword, category or Lucide name" autocomplete="off"></label>
-  <div class="seg" role="radiogroup" aria-label="Collection" id="coll"></div>
-  <label class="sel"><span>Category</span><select id="cat"><option value="">All categories</option></select></label>
-  <label class="rng"><span>Size <b id="sizev">32</b> px</span><input id="size" type="range" min="16" max="64" step="4" value="32"></label>
-  <label class="rng"><span>Stroke <b id="strokev">2</b></span><input id="stroke" type="range" min="1" max="3" step="0.25" value="2"></label>
-  <div class="colours"><span>Colours</span><div class="seg" role="radiogroup" aria-label="Colour preset" id="preset"></div>
-    <label class="sw"><span class="vh">Primary colour</span><input id="pc" type="color" value="#0A1F46"></label>
-    <label class="sw"><span class="vh">Secondary colour</span><input id="sc" type="color" value="#F97E1B"></label></div>
-  <div class="seg" role="radiogroup" aria-label="Background" id="bg"></div>
-</div>
-<main class="band main">
-  <p id="count" class="count" aria-live="polite">Loading the catalogue…</p>
-  <div id="viewport" class="viewport" tabindex="-1"><div id="spacer"><div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div></div></div>
-</main>
-<div id="detail" class="detail" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
-  <div class="dhead"><h2 id="dtitle"></h2><button id="dclose" class="btn" aria-label="Close details">Close</button></div>
-  <div class="dbody">
-    <div class="dprev" id="dprev"></div>
-    <div class="seg" role="radiogroup" aria-label="Variant" id="dvar"></div>
-    <div class="dactions"><button class="btn primary" id="cpsvg">Copy SVG</button><button class="btn" id="cpimp">Copy React import</button><button class="btn" id="dlsvg">Download SVG</button><button class="btn" id="dlpng">Download PNG</button></div>
-    <p class="msg" id="dmsg" aria-live="polite"></p>
-    <h3>Use it</h3>
-    <div class="seg small" role="tablist" aria-label="Framework" id="fw"></div>
-    <div class="codebox"><pre><code id="code"></code></pre><button class="btn copy" id="cpcode">Copy</button></div>
-    <h3>Licence and provenance</h3>
-    <dl class="prov" id="prov"></dl>
-  </div>
-</div>
-<footer class="band foot"><p id="foot"></p></footer>
-<script type="module" src="app.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DXBMARK Icon Explorer: search 6,952 SVG and React icons</title>
+    <meta
+      name="description"
+      content="Search every DXBMARK icon: Technology Outline, Premium Duotone, Tabler Filled and DXBMARK Core. Change size, stroke and colours, then copy SVG, React or framework code, or download SVG and PNG."
+    />
+    <meta property="og:title" content="DXBMARK Icon Explorer" />
+    <meta property="og:description" content="Search, customise and download every icon in @dxbmark/icons." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('fonts/inter-latin-wght-normal.woff2') format('woff2');
+      }
+    </style>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="band top">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="mark">
+          <path
+            d="M5 12l-2 0l9 -9l9 9l-2 0"
+            fill="none"
+            stroke="#fff"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"
+            fill="none"
+            stroke="#F97E1B"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
+            fill="none"
+            stroke="#fff"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <div>
+          <h1>DXBMARK Icon Explorer</h1>
+          <p id="sub">Every icon in <code>@dxbmark/icons</code>, from local data.</p>
+        </div>
+      </div>
+      <div class="facts" id="facts" aria-live="polite"></div>
+    </header>
+    <div class="band tools" role="search">
+      <label class="q"
+        ><span class="vh">Search icons</span
+        ><input id="q" type="search" placeholder="Search by name, keyword, category or Lucide name" autocomplete="off"
+      /></label>
+      <div class="seg" role="radiogroup" aria-label="Collection" id="coll"></div>
+      <label class="sel"
+        ><span>Category</span
+        ><select id="cat">
+          <option value="">All categories</option>
+        </select></label
+      >
+      <label class="rng"
+        ><span>Size <b id="sizev">32</b> px</span><input id="size" type="range" min="16" max="64" step="4" value="32"
+      /></label>
+      <label class="rng"
+        ><span>Stroke <b id="strokev">2</b></span
+        ><input id="stroke" type="range" min="1" max="3" step="0.25" value="2"
+      /></label>
+      <div class="colours">
+        <span>Colours</span>
+        <div class="seg" role="radiogroup" aria-label="Colour preset" id="preset"></div>
+        <label class="sw"><span class="vh">Primary colour</span><input id="pc" type="color" value="#0A1F46" /></label>
+        <label class="sw"><span class="vh">Secondary colour</span><input id="sc" type="color" value="#F97E1B" /></label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Background" id="bg"></div>
+    </div>
+    <main class="band main">
+      <p id="count" class="count" aria-live="polite">Loading the catalogue…</p>
+      <div id="viewport" class="viewport" tabindex="-1">
+        <div id="spacer"><div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div></div>
+      </div>
+    </main>
+    <div id="detail" class="detail" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
+      <div class="dhead">
+        <h2 id="dtitle"></h2>
+        <button id="dclose" class="btn" aria-label="Close details">Close</button>
+      </div>
+      <div class="dbody">
+        <div class="dprev" id="dprev"></div>
+        <div class="seg" role="radiogroup" aria-label="Variant" id="dvar"></div>
+        <div class="dactions">
+          <button class="btn primary" id="cpsvg">Copy SVG</button
+          ><button class="btn" id="cpimp">Copy React import</button><button class="btn" id="dlsvg">Download SVG</button
+          ><button class="btn" id="dlpng">Download PNG</button>
+        </div>
+        <p class="msg" id="dmsg" aria-live="polite"></p>
+        <h3>Use it</h3>
+        <div class="seg small" role="tablist" aria-label="Framework" id="fw"></div>
+        <div class="codebox">
+          <pre><code id="code"></code></pre>
+          <button class="btn copy" id="cpcode">Copy</button>
+        </div>
+        <h3>Licence and provenance</h3>
+        <dl class="prov" id="prov"></dl>
+      </div>
+    </div>
+    <footer class="band foot"><p id="foot"></p></footer>
+    <script type="module" src="app.js"></script>
+  </body>
 </html>

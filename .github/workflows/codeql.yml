@@ -1,22 +1,23 @@
 name: CodeQL
 
-# Code scanning is free on public repositories. While the repository is private on the
-# free organisation plan it is skipped rather than failing.
+# Code scanning is free on public repositories only. While the repository is private on the
+# free organisation plan the job is skipped: a skipped run is NOT a security scan. During
+# private development the free local tools run instead (Gitleaks, OSV-Scanner, npm audit,
+# zizmor). It is manual only, so no scheduled run produces a skipped result. After the approved
+# public release, add push (main), pull_request and a weekly schedule back.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   analyse:
+    name: analyse
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write

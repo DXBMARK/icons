@@ -1,6 +1,6 @@
 {
   "name": "@dxbmark/icons",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "description": "DXBMARK icon system: the complete Tabler Icons 3.56.0 catalogue in Technology Outline, Premium Duotone and upstream Filled, plus DXBMARK Core, in one self-contained package.",
   "homepage": "https://dxbmark.github.io/icons/",
@@ -49,14 +49,6 @@
     "./filled": {
       "types": "./dist/types/filled.d.ts",
       "default": "./dist/esm/filled.js"
-    },
-    "./icons/*": {
-      "types": "./dist/types/single.d.ts",
-      "default": "./dist/esm/icons/*.js"
-    },
-    "./dx/*": {
-      "types": "./dist/types/single.d.ts",
-      "default": "./dist/esm/dx/*.js"
     },
     "./lucide-compat": {
       "types": "./dist/types/lucide-compat.d.ts",
@@ -114,7 +106,15 @@
     "./svg/*": "./dist/svg/*",
     "./sprite/*": "./dist/sprite/*",
     "./iconify/*": "./dist/iconify/*",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./icons/*": {
+      "types": "./dist/types/single.d.ts",
+      "default": "./dist/esm/icons/*.js"
+    },
+    "./dx/*": {
+      "types": "./dist/types/single.d.ts",
+      "default": "./dist/esm/dx/*.js"
+    }
   },
   "files": [
     "dist",
@@ -165,6 +165,18 @@
     "astro",
     "duotone",
     "tabler",
-    "dxbmark"
+    "dxbmark",
+    "icon-library",
+    "svg-icons",
+    "react-icons",
+    "vue-icons",
+    "duotone-icons",
+    "tabler-icons",
+    "lucide-alternative",
+    "design-system",
+    "nextjs",
+    "nuxt",
+    "angular",
+    "iconify"
   ]
 }

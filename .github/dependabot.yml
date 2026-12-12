@@ -1,21 +1,24 @@
 version: 2
+# Release freeze (10 Dec 2026, DXBMARK GitHub Actions Resource Optimisation Policy):
+# routine version-update pull requests are paused with open-pull-requests-limit: 0.
+# Dependabot alerts and security updates are separate and keep working.
+# After the freeze, set the limit back (npm 3, actions 2). Updates are monthly and grouped;
+# major versions are never grouped and are reviewed one at a time. Nothing is merged automatically.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Asia/Dubai
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
-      dev-tooling:
-        dependency-type: development
+      npm-minor-and-patch:
         update-types: [minor, patch]
     ignore:
       # The Tabler upstream is pinned on purpose. Upgrades follow docs/upstream-sync.md.
       - dependency-name: "@tabler/*"
       # Major versions of build and test tools change behaviour the adapters are tested against
-      # (for example Babel 8 with babel-preset-solid). They are upgraded by hand with the full CI.
+      # (for example Babel 8 with babel-preset-solid). They are upgraded by hand with full validation.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     labels: [dependencies]
@@ -23,7 +26,10 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       timezone: Asia/Dubai
+    open-pull-requests-limit: 0
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
     labels: [dependencies, ci]

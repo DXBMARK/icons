@@ -1,15 +1,7 @@
-import type {
-  ForwardRefExoticComponent,
-  RefAttributes,
-  SVGProps,
-  Context,
-  ReactNode,
-} from "react";
-import type { IconData, Variant } from "./data.js";
-export type { IconData, Variant } from "./data.js";
-export interface IconProps extends Partial<
-  Omit<SVGProps<SVGSVGElement>, "stroke" | "ref">
-> {
+import type { ForwardRefExoticComponent, RefAttributes, SVGProps, Context, ReactNode } from 'react';
+import type { IconData, Variant } from './data.js';
+export type { IconData, Variant } from './data.js';
+export interface IconProps extends Partial<Omit<SVGProps<SVGSVGElement>, 'stroke' | 'ref'>> {
   size?: number | string;
   color?: string;
   stroke?: number | string;
@@ -40,16 +32,8 @@ export interface IconDefaults {
   secondaryColor?: string;
 }
 export declare const IconContext: Context<IconDefaults | null>;
-export declare function IconProvider(props: {
-  value: IconDefaults;
-  children?: ReactNode;
-}): ReactNode;
-export declare function createIcon<V extends Variant>(
-  icon: IconData<V>,
-  displayName: string,
-): DxIcon<V>;
-export declare const DxIcon: ForwardRefExoticComponent<
-  DxIconProps & { icon: IconData } & RefAttributes<SVGSVGElement>
->;
-export declare const DXBMARK_NAVY = "#0A1F46";
-export declare const DXBMARK_ORANGE = "#F97E1B";
+export declare function IconProvider(props: { value: IconDefaults; children?: ReactNode }): ReactNode;
+export declare function createIcon<V extends Variant>(icon: IconData<V>, displayName: string): DxIcon<V>;
+export declare const DxIcon: ForwardRefExoticComponent<DxIconProps & { icon: IconData } & RefAttributes<SVGSVGElement>>;
+export declare const DXBMARK_NAVY = '#0A1F46';
+export declare const DXBMARK_ORANGE = '#F97E1B';

@@ -1,31 +1,103 @@
 name: CI
 
-# Runs on every pull request and every push to main. Also called by release.yml,
-# so a release can only be staged when every check below passes on the same commit.
+# Two tiers (DXBMARK GitHub Actions Resource Optimisation Policy, 10 Dec 2026).
+#
+# Lightweight CI: every pull request and every push to main. One Node.js version (24, the .nvmrc
+#   version), only when code changed, plus the secret and vulnerability scan. Documentation-only
+#   changes run the README readiness check and the scan, nothing else.
+# Full validation: Node.js 22, 24 and 26, Chromium, Firefox, WebKit and mobile, framework builds and
+#   the SBOM. Runs when release.yml calls this workflow for a version tag, or when a maintainer
+#   starts it by hand for a release candidate or a significant change (Actions > CI > Run workflow).
+#   A release can only be staged when full validation passes on the same commit.
+#
+# Branch protection requires one check only: "CI result". It always reports, so a skipped
+# job never leaves a required check pending.
 # External actions are pinned to reviewed commit SHAs (tag in the comment).
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run the full validation matrix
+        type: boolean
+        default: true
   workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A new push to a pull request cancels its previous run. Runs on main, release calls and
+  # manual full validations are never cancelled.
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+      full: ${{ steps.plan.outputs.full }}
+      nodes: ${{ steps.plan.outputs.nodes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          FULL_INPUT: ${{ inputs.full }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          full=false
+          case "$REF" in refs/tags/v*) full=true ;; esac
+          if [ "$EVENT" = workflow_dispatch ] && [ "$FULL_INPUT" = true ]; then full=true; fi
+          base=""
+          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"; elif [ "$EVENT" = push ]; then base="$PUSH_BEFORE"; fi
+          code=true
+          if [ "$full" = false ] && [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # Documentation-only: docs/, top-level Markdown, issue and PR templates, README images, LICENSE.
+            other=$(git diff --name-only "$base" HEAD | grep -vE '^(docs/|\.github/(ISSUE_TEMPLATE|assets)/|\.github/PULL_REQUEST_TEMPLATE\.md$|[^/]+\.md$|LICENSE$)' || true)
+            [ -z "$other" ] && code=false
+          fi
+          if [ "$full" = true ]; then nodes='["22","24","26"]'; else nodes='["24"]'; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "nodes=$nodes" >> "$GITHUB_OUTPUT"
+          echo "Event $EVENT, ref $REF: code changed=$code, full validation=$full, Node $nodes" >> "$GITHUB_STEP_SUMMARY"
+
+  docs:
+    name: README and release text check
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node scripts/check-release-readiness.mjs
+
   verify:
     name: Verify (Node ${{ matrix.node }})
+    needs: plan
+    if: needs.plan.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24, 26]
+        node: ${{ fromJSON(needs.plan.outputs.nodes) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,15 +107,18 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
-      # Build, lint, unit and renderer tests, resvg visual regression, pack, publint, attw, audit,
+      # Build, lint, format, unit and renderer tests, resvg visual regression, pack, publint, attw, audit,
       # tarball content check and clean consumer installs of the packed tarball.
       - run: bash scripts/verify.sh "$RUNNER_TEMP/verify"
-      - run: node scripts/check-release-readiness.mjs
       - name: Software bill of materials (CycloneDX)
-        if: matrix.node == 24
+        if: needs.plan.outputs.full == 'true' && matrix.node == '24'
         run: npm sbom --sbom-format cyclonedx --omit dev > "$RUNNER_TEMP/sbom.cdx.json" && cp "$RUNNER_TEMP/sbom.cdx.json" package/
+      - name: Tarball checksum
+        if: needs.plan.outputs.full == 'true' && matrix.node == '24'
+        run: cd package && sha256sum *.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+      # The tarball tested here is the one the browser, framework and release jobs use. Nothing is rebuilt.
       - name: Upload package tarball and SBOM
-        if: matrix.node == 24
+        if: needs.plan.outputs.full == 'true' && matrix.node == '24'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-tarball
@@ -54,9 +129,10 @@ jobs:
 
   browser:
     name: Browser tests
-    needs: verify
+    needs: [plan, verify]
+    if: needs.plan.outputs.full == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
     # Pinned Playwright image: same browsers, fonts and OS for every run, so screenshots are comparable.
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
@@ -67,23 +143,51 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: package-tarball
+          path: tarball
       - run: npm ci --ignore-scripts
-      - run: node scripts/build.mjs && node scripts/iconify-export.mjs && node explorer/build.mjs explorer-out
+      # Use the dist folder of the tested tarball instead of building the package again.
+      - run: mkdir -p "$RUNNER_TEMP/tgz" && tar -xzf tarball/*.tgz -C "$RUNNER_TEMP/tgz" && rm -rf package/dist && cp -R "$RUNNER_TEMP/tgz/package/dist" package/dist
+      - run: node explorer/build.mjs explorer-out
       - run: cd storybook && npm ci --ignore-scripts && npx storybook build -o ../storybook-static --quiet
       # Missing screenshot baselines fail the run. Baselines are created only by visual-baselines.yml and reviewed before commit.
       - run: npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none
+      # Documentation site as published: landing page, Explorer and Storybook under /icons/, from the same tested dist.
+      - name: Assemble the documentation site
+        if: always()
+        run: |
+          rm -rf site && mkdir -p site
+          cp -R explorer-out site/explorer && cp -R storybook-static site/storybook
+          node scripts/build-site.mjs site
+      # Functional, keyboard, download, performance and axe (WCAG 2.2 AA tags) tests of the built site on five
+      # browser profiles. Its four screenshot tests are left out: the visual suite above covers the Explorer
+      # grid and every story, and the landing page and first-screen layouts have no reviewed baselines yet.
+      - name: Site tests (functional and accessibility)
+        if: always()
+        run: npx playwright test -c tests/playwright-site/playwright.config.mjs --grep-invert "visual|every story renders"
+      # Report only (scores recorded as evidence, never gating).
+      - name: Lighthouse, documentation site
+        if: always()
+        run: cd tests/lighthouse && npm ci --ignore-scripts --no-audit --no-fund && node run.mjs ../../site
+      # Kept as release-candidate evidence: Playwright reports for both suites and the Lighthouse reports.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: playwright-report
-          path: tests/playwright/report
+          name: browser-evidence
+          path: |
+            tests/playwright/report
+            tests/playwright-site/report
+            tests/lighthouse/report
           retention-days: 14
 
   frameworks:
     name: Framework builds
-    needs: verify
+    needs: [plan, verify]
+    if: needs.plan.outputs.full == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,7 +206,7 @@ jobs:
   supply-chain:
     name: Secrets and known vulnerabilities
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,3 +236,18 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
+
+  result:
+    # The single required status check. It always reports, so jobs skipped by the plan
+    # (documentation-only changes, lightweight runs) never leave a required check pending.
+    name: CI result
+    if: always()
+    needs: [plan, docs, verify, browser, frameworks, supply-chain, dependency-review]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac

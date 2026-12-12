@@ -1,0 +1,17 @@
+node_modules
+package
+site
+storybook-static
+explorer-out
+review
+docs
+tests/visual/baseline
+tests/playwright/report
+tests/playwright/snapshots
+sources/duotone/roles.generated.json
+*.svelte
+*.astro
+*.md
+*.yml
+tests/acceptance/*.json
+docs/reports

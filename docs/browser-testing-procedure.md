@@ -2,7 +2,7 @@
 
 ## Why browser tests did not run here
 
-This cloud environment blocks browser downloads (`PLAYWRIGHT_DOWNLOAD_HOST` points to a closed address and no browser is installed). That is an environment policy, so it was not worked around. Browser tests are prepared and must run in one of the three places below. They are **not** marked as passed.
+This cloud environment blocks browser downloads (`PLAYWRIGHT_DOWNLOAD_HOST` points to a closed address and no browser is installed). That is an environment policy, so it was not worked around. Browser tests are prepared and must run in one of the three places below. Status on 10 December 2026: the suite in `tests/playwright/explorer.spec.mjs` (6 tests in 4 browser projects, 24 runs) passed in GitHub Actions run 48533622232 on commit `863bb21`. Coverage gaps against the earlier 15-test draft are listed in `docs/known-limitations.md`.
 
 What did run here instead:
 

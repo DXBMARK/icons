@@ -10,15 +10,28 @@ const names = Object.keys(all).filter((n) => n.startsWith('Icon') && n !== 'Icon
 const dataNames = Object.keys(data).filter((n) => n.startsWith('icon'));
 describe('catalogue', () => {
   it('exports every Tabler outline and filled icon, aliases and DXBMARK Core', () => {
-    expect(metadata.counts).toMatchObject({ outline: 5543, filled: 1373, upstreamTotal: 6916, dxbmarkCore: 36, aliases: 67 });
+    expect(metadata.counts).toMatchObject({
+      outline: 5543,
+      filled: 1373,
+      upstreamTotal: 6916,
+      dxbmarkCore: 36,
+      aliases: 67,
+    });
     expect(names.length).toBe(5543 + 1373 + 67 + 36);
     expect(dataNames.length).toBe(5543 + 1373 + 36);
   });
   it('every component renders valid SVG on the 24 grid, in every supported variant', () => {
-    for (const n of names) for (const v of all[n].variants) { const s = r(h(all[n], { variant: v })); expect(s.startsWith('<svg')).toBe(true); expect(s).toContain('viewBox="0 0 24 24"'); }
+    for (const n of names)
+      for (const v of all[n].variants) {
+        const s = r(h(all[n], { variant: v }));
+        expect(s.startsWith('<svg')).toBe(true);
+        expect(s).toContain('viewBox="0 0 24 24"');
+      }
   });
   it('no output references external resources or scripts', () => {
-    for (const n of names) for (const v of all[n].variants) expect(/<script|href=|url\(|on[a-z]+=/i.test(r(h(all[n], { variant: v })))).toBe(false);
+    for (const n of names)
+      for (const v of all[n].variants)
+        expect(/<script|href=|url\(|on[a-z]+=/i.test(r(h(all[n], { variant: v })))).toBe(false);
   });
   it('one SVG file per icon and variant', () => {
     expect(fs.readdirSync('package/dist/svg/outline').length).toBe(5543);
@@ -33,9 +46,11 @@ describe('Premium Duotone', () => {
   });
   it('roles only point at existing paths and never change geometry', () => {
     for (const m of metadata.icons.filter((i) => i.duotone)) {
-      const d = data[m.data]; const n = d.o.length;
+      const d = data[m.data];
+      const n = d.o.length;
       for (const i of [...d.r.a, ...d.r.f]) expect(i >= 0 && i < n).toBe(true);
-      const duo = nodesOf(d, 'duotone'); const strokes = duo.filter(([, a]) => a.stroke !== 'none');
+      const duo = nodesOf(d, 'duotone');
+      const strokes = duo.filter(([, a]) => a.stroke !== 'none');
       expect(strokes.map(([, a]) => a.d)).toEqual(d.o.map(([, a]) => a.d));
     }
   });
@@ -45,9 +60,21 @@ describe('Premium Duotone', () => {
       expect(m.duotone.accent.length > 0).toBe(two);
     }
   });
-  it('accent never takes over the icon (ink ratio at most 0.55)', () => { for (const m of metadata.icons.filter((i) => i.duotone && i.duotone.accent.length && i.duotone.class !== 'manual')) expect(m.duotone.accentInkRatio).toBeLessThanOrEqual(0.55); });
-  it('Core icons support outline and duotone', () => { for (const c of metadata.dxbmark) { expect(variantsOf(data[c.data]).slice(0, 2)).toEqual(['outline', 'duotone']); expect(all[c.component].variants).toContain('duotone'); } });
-  it('default duotone uses navy structure and orange accent', () => { const s = r(h(all.IconDxCybersecurity, { variant: 'duotone', primaryColor: '#0A1F46' })); expect(s).toContain('#0A1F46'); expect(s).toContain('#F97E1B'); });
+  it('accent never takes over the icon (ink ratio at most 0.55)', () => {
+    for (const m of metadata.icons.filter((i) => i.duotone && i.duotone.accent.length && i.duotone.class !== 'manual'))
+      expect(m.duotone.accentInkRatio).toBeLessThanOrEqual(0.55);
+  });
+  it('Core icons support outline and duotone', () => {
+    for (const c of metadata.dxbmark) {
+      expect(variantsOf(data[c.data]).slice(0, 2)).toEqual(['outline', 'duotone']);
+      expect(all[c.component].variants).toContain('duotone');
+    }
+  });
+  it('default duotone uses navy structure and orange accent', () => {
+    const s = r(h(all.IconDxCybersecurity, { variant: 'duotone', primaryColor: '#0A1F46' }));
+    expect(s).toContain('#0A1F46');
+    expect(s).toContain('#F97E1B');
+  });
 });
 describe('rejected design directions', () => {
   it('is absent from exports, metadata and types', () => {
