@@ -8,7 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="Version 1.0.0, not yet on npm" src="https://img.shields.io/badge/version-1.0.0_(not_on_npm)-5B6B85?labelColor=0A1F46"></a>
+  <a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="npm version" src="https://img.shields.io/npm/v/@dxbmark/icons?color=F97E1B&labelColor=0A1F46&label=npm"></a>
+  <a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="Install size" src="https://img.shields.io/npm/unpacked-size/@dxbmark/icons?color=F97E1B&labelColor=0A1F46&label=install%20size"></a>
   <a href="./LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-F97E1B?labelColor=0A1F46"></a>
   <a href="https://github.com/DXBMARK/icons/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/DXBMARK/icons/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="TypeScript declarations included" src="https://img.shields.io/badge/TypeScript-included-F97E1B?labelColor=0A1F46">
