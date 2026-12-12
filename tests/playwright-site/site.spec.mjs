@@ -57,6 +57,20 @@ test.describe('landing page', () => {
     await page.locator('#pg-reset').click();
     await expect(page.locator('#pg-code')).toContainText('primaryColor="#0A1F46"');
   });
+
+  test('no horizontal scrolling at any width', async ({ page }) => {
+    for (const width of [375, 500, 860, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('./');
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `page wider than a ${width} px viewport`).toBeLessThanOrEqual(0);
+      const pre = page.locator('#pg-code').locator('xpath=..');
+      const box = await pre.boundingBox();
+      expect(box.x + box.width, `playground code wider than a ${width} px viewport`).toBeLessThanOrEqual(width);
+    }
+  });
 });
 
 test.describe('icon explorer', () => {
