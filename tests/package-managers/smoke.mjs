@@ -32,8 +32,19 @@ const TOOLS = {
 };
 const tool = TOOLS[pm];
 if (!tool) throw new Error('unknown package manager ' + pm);
+// Children get no credentials: variables that look like tokens, keys or passwords are removed, and telemetry is off.
+// Nothing here publishes, logs in or writes outside the workdir (besides each tool's own download cache).
+const SECRET = /TOKEN|SECRET|PASSW|_AUTH|AUTH_|CREDENTIAL|API_?KEY|PRIVATE_KEY|COOKIE|SESSION/i;
+const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET.test(k)));
+Object.assign(baseEnv, { DO_NOT_TRACK: '1', YARN_ENABLE_TELEMETRY: '0', NEXT_TELEMETRY_DISABLED: '1', CI: '1' });
 const run = (cmd, args, opts = {}) =>
-  execFileSync(cmd, args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
+  execFileSync(cmd, args, {
+    cwd: dir,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...opts,
+    env: { ...baseEnv, ...(opts.env || {}) },
+  }).trim();
 const pmRun = (args, opts) => run(tool[0], [...tool.slice(1), ...args], opts);
 const results = [];
 const record = (check, ok, detail = '') => {
@@ -127,13 +138,16 @@ fs.writeFileSync(
     2,
   ),
 );
-const deps = [dep, 'react@19.3.1', 'react-dom@19.3.1', '@types/react@19', 'typescript@5.9.3'];
+const deps = [dep, 'react@19.3.1', 'react-dom@19.3.1', '@types/react@19.3.3', 'typescript@5.9.3'];
 const versionOf = () => pmRun(['--version']);
 record('tool version', true, versionOf());
 if (pm === 'yarn-pnp') {
   // Modern Yarn with Plug'n'Play: no node_modules, resolution through .pnp.cjs.
   fs.writeFileSync(path.join(dir, 'yarn.lock'), '');
-  fs.writeFileSync(path.join(dir, '.yarnrc.yml'), 'nodeLinker: pnp\nenableTelemetry: false\npnpMode: strict\n');
+  fs.writeFileSync(
+    path.join(dir, '.yarnrc.yml'),
+    'nodeLinker: pnp\nenableTelemetry: false\nenableScripts: false\ntsEnableAutoTypes: false\npnpMode: strict\n',
+  );
 }
 attempt('install', () => {
   const args = {
@@ -143,7 +157,7 @@ attempt('install', () => {
     'yarn-pnp': ['add', ...deps],
     bun: ['add', '--ignore-scripts', ...deps],
   }[pm];
-  pmRun(args, { env: { ...process.env, YARN_ENABLE_IMMUTABLE_INSTALLS: 'false', CI: '1' } });
+  pmRun(args, { env: { YARN_ENABLE_IMMUTABLE_INSTALLS: 'false' } });
   return pm === 'yarn-pnp'
     ? fs.existsSync(path.join(dir, '.pnp.cjs')) && !fs.existsSync(path.join(dir, 'node_modules'))
       ? 'Plug-n-Play (.pnp.cjs, no node_modules)'
