@@ -1,0 +1,38 @@
+import { Meta, Source } from '@storybook/addon-docs/blocks';
+
+<Meta title="Guides/Examples" />
+
+# Examples
+
+## Defaults for part of a page
+
+Icons work in React Server Components. To set defaults, wrap part of the page in `IconProvider` inside a Client Component.
+
+<Source language="tsx" dark={false} code={`'use client';
+import { IconProvider } from '@dxbmark/icons';
+
+<IconProvider value={{ variant: 'duotone', size: 20 }}>{children}</IconProvider>;`} />
+
+## Your own palette
+
+<Source language="tsx" dark={false} code={`import { IconShieldLock } from '@dxbmark/icons';
+
+<IconShieldLock variant="duotone" primaryColor="#2563EB" secondaryColor="#10B981" />;`} />
+
+## Without React
+
+<Source language="js" dark={false} code={`import { toSvg } from '@dxbmark/icons/svg-string';
+import { iconHome } from '@dxbmark/icons/data';
+
+const svg = toSvg(iconHome, { size: 32, variant: 'duotone', title: 'Home' });`} />
+
+## Vue
+
+<Source language="html" dark={false} code={`<script setup>
+import { DxIcon } from '@dxbmark/icons/vue';
+import { iconServerCog } from '@dxbmark/icons/data';
+</script>
+
+<template>
+  <DxIcon :icon="iconServerCog" variant="duotone" :size="24" />
+</template>`} />

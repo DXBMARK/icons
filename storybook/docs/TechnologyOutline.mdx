@@ -1,0 +1,18 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import meta from '@dxbmark/icons/metadata';
+import { IconGrid } from './IconGrid.jsx';
+
+<Meta title="Styles/Technology Outline" />
+
+# Technology Outline
+
+The default style: every Tabler outline icon, unchanged, on the 24 px grid with a 2 px line. {meta.counts.outline.toLocaleString('en-GB')} icons.
+
+<IconGrid
+  items={meta.icons
+    .filter((i) => i.category === 'System')
+    .slice(0, 48)
+    .map((i) => ({ component: i.component, label: i.name }))}
+/>
+
+Set the line weight with `strokeWidth`, or keep it constant at any size with `absoluteStrokeWidth`.

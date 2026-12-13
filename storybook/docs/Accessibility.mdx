@@ -1,0 +1,16 @@
+import { Meta, Source } from '@storybook/addon-docs/blocks';
+
+<Meta title="Guides/Accessibility" />
+
+# Accessibility
+
+- Without a name, icons render with `aria-hidden="true"` and screen readers skip them.
+- Pass `title`, `aria-label` or `aria-labelledby` and the icon gets `role="img"` and an accessible name.
+- Icons inside buttons should be named by the button, not the icon.
+
+<Source language="tsx" dark={false} code={`import { IconSettings, IconDxBackup } from '@dxbmark/icons';
+
+<button aria-label="Open settings"><IconSettings /></button>;
+<IconDxBackup title="Daily backup enabled" />;`} />
+
+Colour is never the only signal: a duotone accent adds emphasis but the icon keeps its meaning in one colour.
