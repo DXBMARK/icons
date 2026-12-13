@@ -4,6 +4,10 @@
 //   node scripts/release/release-checks.mjs manifest <package.json> <tag>
 //   node scripts/release/release-checks.mjs licence <LICENSE> <THIRD_PARTY_NOTICES.md>
 //   node scripts/release/release-checks.mjs registry <version>
+//   node scripts/release/release-checks.mjs mode <NPM_RELEASE_MODE> <registry state>   prints bootstrap|stage|direct
+//   node scripts/release/release-checks.mjs dist-tag <version>                          prints latest or next
+//   node scripts/release/release-checks.mjs published <version> <sha512>                read only, bounded wait
+//   node scripts/release/release-checks.mjs attestations <version>                      read only
 //
 // `registry` prints one state and exits with its code:
 //   absent           0  the package exists on npm and this version is not published
@@ -24,6 +28,12 @@ import {
   REPOSITORY,
   REGISTRY,
   SEMVER,
+  decideMode,
+  distTagFor,
+  publishedState,
+  PUBLISHED_EXIT,
+  checkAttestations,
+  attestationsUrl,
 } from '../lib/release-checks.mjs';
 
 const read = (file) => {
@@ -70,8 +80,52 @@ async function main(argv) {
     console.error(`Registry ${REGISTRY}: ${why}`);
     return EXIT[state];
   }
+  if (cmd === 'mode') {
+    const r = decideMode(a, b);
+    if (r.error) {
+      console.error(`Release check failed: ${r.error}`);
+      return 1;
+    }
+    console.log(r.mode);
+    return 0;
+  }
+  if (cmd === 'dist-tag') {
+    try {
+      console.log(distTagFor(a));
+      return 0;
+    } catch (e) {
+      console.error(`Release check failed: ${e.message}`);
+      return 1;
+    }
+  }
+  if (cmd === 'published') {
+    if (!a || !SEMVER.test(a) || !/^sha512-[A-Za-z0-9+/]+=*$/.test(String(b))) {
+      console.error('Usage: release-checks.mjs published <version> <sha512-...>');
+      return PUBLISHED_EXIT.unknown;
+    }
+    const { state, why } = await publishedState(a, b);
+    console.log(state);
+    console.error(`Registry ${REGISTRY}: ${why}`);
+    return PUBLISHED_EXIT[state];
+  }
+  if (cmd === 'attestations') {
+    if (!a || !SEMVER.test(a)) {
+      console.error('Usage: release-checks.mjs attestations <version>');
+      return 1;
+    }
+    let answer;
+    try {
+      const res = await fetch(attestationsUrl(a), { redirect: 'error', signal: globalThis.AbortSignal.timeout(15000) });
+      answer = { status: res.status, body: await res.text() };
+    } catch (e) {
+      answer = { error: e?.name || 'request failed' };
+    }
+    const { ok, why } = checkAttestations(answer, a);
+    (ok ? console.log : console.error)(why);
+    return ok ? 0 : 1;
+  }
   console.error(
-    'Usage: release-checks.mjs manifest <package.json> <tag> | licence <LICENSE> <THIRD_PARTY_NOTICES.md> | registry <version>',
+    'Usage: release-checks.mjs manifest <package.json> <tag> | licence <LICENSE> <THIRD_PARTY_NOTICES.md> | registry <version> | mode <value> <state> | dist-tag <version> | published <version> <sha512> | attestations <version>',
   );
   return 2;
 }
