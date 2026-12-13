@@ -3,6 +3,7 @@
  * (../explorer/catalogue.json), so the site never ships a second copy of the icon data. Every icon on the first
  * screen is already in the HTML (written at build time). This script adds behaviour once the catalogue is loaded. */
 import { toSvg, variantsOf, defaultVariantOf } from '../explorer/render.js';
+import { initShared, initTabs } from '../explorer/shared/ui.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -45,9 +46,9 @@ const setSvg = (el, markup) => {
 
 // ---- motion: the official Motion library (motion/mini), bundled locally into motion.js at build time.
 // Falls back to the browser's own Web Animations API if the bundle cannot load. Nothing loops, nothing moves
-// on its own after the first entrance, and nothing animates when the visitor prefers reduced motion or pauses it.
+// on its own after the first entrance (under one second), and nothing animates when the visitor prefers reduced
+// motion. The old Pause motion setting ('dx-motion') is retired: the early theme script removes it on every page.
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-let paused = load('dx-motion', 'on') === 'paused';
 let engine = null;
 const motionReady = import('./motion.js')
   .then((m) => {
@@ -57,7 +58,7 @@ const motionReady = import('./motion.js')
   .catch(() => {
     root.dataset.motion = 'native';
   });
-const still = () => paused || reduce.matches;
+const still = () => reduce.matches;
 function play(el, keyframes, { duration = 0.26, delay = 0 } = {}) {
   if (!el || still()) return;
   const ease = [0.22, 0.8, 0.25, 1];
@@ -69,13 +70,6 @@ function playEach(els, keyframes, { duration = 0.3, step = 0.012, max = 24 } = {
   els.slice(0, max).forEach((el, i) => play(el, keyframes, { duration, delay: i * step }));
 }
 const pop = (el) => play(el, { opacity: [0.45, 1], transform: ['scale(.91)', 'scale(1)'] }, { duration: 0.23 });
-function syncMotion() {
-  root.dataset.motionPaused = String(paused);
-  const b = $('#motion-toggle');
-  b.setAttribute('aria-pressed', String(paused));
-  $('#motion-label').textContent = paused ? 'Enable motion' : 'Pause motion';
-  if (paused) document.getAnimations?.().forEach((a) => a.cancel());
-}
 
 // ---- catalogue: [data, component, category, tags, label, trademark] rows, built from the Explorer catalogue.
 let rows = [];
@@ -432,56 +426,16 @@ function png() {
   im.src = url;
 }
 
-// ---- theme (works before the catalogue loads)
-function updateTheme() {
-  root.dataset.theme = state.theme;
-  const b = $('#theme');
-  const dark = state.theme === 'dark';
-  b.setAttribute('aria-pressed', String(dark));
-  b.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+// ---- theme, tooltips, package manager switchers and copy buttons: shared with the Explorer (explorer/shared/ui.js).
+// The theme is applied before first paint by the early script in the page head; icons redraw when it changes.
+document.addEventListener('dx:theme', (e) => {
+  state.theme = e.detail;
   if (rows.length) refresh();
-}
-$('#theme').addEventListener('click', () => {
-  state.theme = state.theme === 'dark' ? 'light' : 'dark';
-  try {
-    localStorage.setItem('dx-theme', state.theme);
-  } catch {
-    /* storage unavailable */
-  }
-  updateTheme();
 });
-$('#motion-toggle').addEventListener('click', () => {
-  paused = !paused;
-  store('dx-motion', paused ? 'paused' : 'on');
-  syncMotion();
-});
+initShared();
 
-// ---- framework tabs (build-time panels, ARIA tabs pattern)
-const tabs = $$('#framework-tabs [role="tab"]');
-function selectTab(t, focus) {
-  for (const x of tabs) {
-    const on = x === t;
-    x.setAttribute('aria-selected', String(on));
-    x.tabIndex = on ? 0 : -1;
-    $('#' + x.getAttribute('aria-controls')).hidden = !on;
-  }
-  $('#code-filename').textContent = t.dataset.file;
-  if (focus) t.focus();
-  pop($('#' + t.getAttribute('aria-controls')).querySelector('pre'));
-}
-tabs.forEach((t, i) => {
-  t.addEventListener('click', () => selectTab(t));
-  t.addEventListener('keydown', (e) => {
-    const k = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: tabs.length - 1 - i }[e.key];
-    if (k === undefined) return;
-    e.preventDefault();
-    selectTab(tabs[(i + k + tabs.length) % tabs.length], true);
-  });
-});
-$('#copy-example').addEventListener('click', () => {
-  const panel = $$('#developers [role="tabpanel"]').find((p) => !p.hidden);
-  if (panel) copy(panel.querySelector('code').textContent);
-});
+// ---- framework tabs in the Developer Reference (build-time panels, ARIA tabs pattern)
+initTabs($('#framework-tabs'), (t) => pop($('#' + t.getAttribute('aria-controls'))?.querySelector('pre')));
 
 // ---- events that need the catalogue
 document.addEventListener('click', (e) => {
@@ -638,9 +592,7 @@ function ready() {
   root.dataset.ready = 'true';
 }
 
-// ---- start: theme and motion state now, the catalogue when the browser is idle (or on the first interaction).
-updateTheme();
-syncMotion();
+// ---- start: one short entrance now, the catalogue when the browser is idle (or on the first interaction).
 motionReady.then(() => {
   // One short entrance for the icon fields, then everything stays still.
   playEach($$('.field-glyph svg'), { opacity: [0.5, 1], transform: ['translateY(7px)', 'translateY(0)'] }, { duration: 0.38, step: 0.018, max: 18 });

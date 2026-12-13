@@ -49,6 +49,14 @@ const catalogue = {
 };
 fs.writeFileSync(path.join(OUTDIR, 'catalogue.json'), JSON.stringify(catalogue));
 for (const f of ['app.js', 'style.css']) fs.copyFileSync(path.join(ROOT, 'explorer/src', f), path.join(OUTDIR, f));
+// Shared interface files for the landing page and the Explorer (website/shared). tokens.css is generated from tokens.mjs.
+const SHARED = path.join(ROOT, 'website/shared');
+fs.mkdirSync(path.join(OUTDIR, 'shared'), { recursive: true });
+for (const f of ['ui.css', 'ui.js', 'highlight.js', 'frameworks.js'])
+  fs.copyFileSync(path.join(SHARED, f), path.join(OUTDIR, 'shared', f));
+fs.copyFileSync(path.join(SHARED, 'marks/README.md'), path.join(OUTDIR, 'shared/MARKS-NOTICE.md'));
+const { tokensCss } = await import(pathToFileURL(path.join(SHARED, 'tokens.mjs')).href);
+fs.writeFileSync(path.join(OUTDIR, 'shared/tokens.css'), tokensCss());
 
 // First paint without waiting for catalogue.json: the header facts, sub-title, category list and footer are
 // written into the page at build time with the same text app.js sets after loading, so nothing moves when it

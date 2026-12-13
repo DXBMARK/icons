@@ -12,6 +12,10 @@ import { releaseStatus, readRecord, buildCommit } from './lib/release-info.mjs';
 import { faqToHtml, faqToJsonLd, jsonForScript } from './lib/structured-data.mjs';
 import { FAQ } from '../website/faq.mjs';
 import { pngSize } from './lib/png-size.mjs';
+import { FRAMEWORKS, PKG } from '../website/shared/frameworks.js';
+import { pmSwitch, frameworkTabs, codePanelInner, markChip } from '../website/shared/components.mjs';
+import { THEME_SCRIPT } from '../website/shared/layout.mjs';
+import { SECTIONS, EXAMPLES, LINKS } from '../website/reference.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'site'));
@@ -137,154 +141,32 @@ for (const [i, name] of coreDomains.entries()) {
   domains += `<button type="button" class="domain" data-domain="${esc(name)}" data-reveal><span><span class="domain-num">${String(i + 1).padStart(2, '0')}</span><br><strong>${esc(name)}</strong></span><span class="domain-glyphs" aria-hidden="true">${glyphs}</span><span class="mono muted">${String(members.length).padStart(2, '0')} →</span></button>`;
 } // prettier-ignore
 
-// ---- framework examples (reviewed in PR #10; statuses from scripts/readme-assets/release-facts.json)
-const fw = [
-  [
-    'react',
-    'React',
-    'brand-react',
-    status('React 19'),
-    `import { IconServerCog, IconDxManagedHosting } from '${pkg.name}';
-
-export function Status() {
-  return (
-    <>
-      <IconServerCog size={20} />
-      <IconDxManagedHosting variant="duotone" title="Managed hosting" />
-    </>
-  );
-}`,
-  ],
-  [
-    'next',
-    'Next.js',
-    'brand-nextjs',
-    status('Next.js'),
-    `// Icons render in Server Components. Set defaults in a Client Component:
-'use client';
-import { IconProvider } from '${pkg.name}';
-
-export function Icons({ children }) {
-  return <IconProvider value={{ variant: 'duotone', size: 20 }}>{children}</IconProvider>;
-}`,
-  ],
-  [
-    'vue',
-    'Vue and Nuxt',
-    'brand-vue',
-    `${status('Vue 3.5')}. Nuxt: ${status('Nuxt')}`,
-    `<script setup>
-import { DxIcon } from '${pkg.name}/vue';
-import { iconServerCog } from '${pkg.name}/data';
-</script>
-
-<template>
-  <DxIcon :icon="iconServerCog" variant="duotone" :size="24" />
-</template>`,
-  ],
-  [
-    'svelte',
-    'Svelte',
-    'brand-svelte',
-    status('Svelte'),
-    `<script>
-  import { DxIcon } from '${pkg.name}/svelte';
-  import { iconServerCog } from '${pkg.name}/data';
-</script>
-
-<DxIcon icon={iconServerCog} variant="duotone" size={24} />`,
-  ],
-  [
-    'solid',
-    'SolidJS',
-    'brand-solidjs',
-    status('SolidJS'),
-    `import { DxIcon } from '${pkg.name}/solid';
-import { iconServerCog } from '${pkg.name}/data';
-
-<DxIcon icon={iconServerCog} variant="duotone" size={24} />;`,
-  ],
-  [
-    'preact',
-    'Preact',
-    'code',
-    status('Preact'),
-    `import { DxIcon } from '${pkg.name}/preact';
-import { iconServerCog } from '${pkg.name}/data';
-
-<DxIcon icon={iconServerCog} variant="duotone" size={24} />;`,
-  ],
-  [
-    'astro',
-    'Astro',
-    'brand-astro',
-    status('Astro'),
-    `---
-import DxIcon from '${pkg.name}/astro';
-import { iconHome } from '${pkg.name}/data';
----
-<DxIcon icon={iconHome} variant="duotone" size={32} title="Home" />`,
-  ],
-  [
-    'element',
-    'Web Component and Angular',
-    'brand-angular',
-    `${status('Web Component')}. Angular: ${status('Angular')}`,
-    `import { registerIcons, defineDxIcon } from '${pkg.name}/element';
-import { iconHome, iconDxCybersecurity } from '${pkg.name}/data';
-
-registerIcons({ iconHome, iconDxCybersecurity }); // only these are bundled
-defineDxIcon();
-
-// <dx-icon name="home" size="32" label="Home"></dx-icon>
-// <dx-icon name="dx-cybersecurity" variant="duotone"></dx-icon>`,
-  ],
-  [
-    'html',
-    'HTML and sprites',
-    'brand-html5',
-    status('HTML'),
-    `<!-- Copy node_modules/${pkg.name}/dist/sprite/tabler-outline.svg into your public assets -->
-<svg width="24" height="24" aria-hidden="true">
-  <use href="/icons/tabler-outline.svg#tabler-server"></use>
-</svg>
-
-<!-- Or use a single file: dist/svg/outline/server.svg -->
-<img src="/icons/server.svg" width="24" height="24" alt="">`,
-  ],
-  [
-    'server',
-    'SVG strings',
-    'file-code',
-    'Framework-free. Works in Node.js, edge functions, PHP templates fed from a build step and e-mail generators.',
-    `import { toSvg } from '${pkg.name}/svg-string';
-import { iconHome } from '${pkg.name}/data';
-
-const html = toSvg(iconHome, { size: 32, variant: 'duotone', title: 'Home' });`,
-  ],
-];
-
-const FILES = {
-  react: 'App.tsx',
-  next: 'app/icons.tsx',
-  vue: 'App.vue',
-  svelte: 'App.svelte',
-  solid: 'App.tsx',
-  preact: 'App.tsx',
-  astro: 'index.astro',
-  element: 'main.ts',
-  html: 'index.html',
-  server: 'render.mjs',
+// ---- Developer Reference. Framework examples (reviewed in PR #10) and their order come from
+// website/shared/frameworks.js, shared with the Explorer; the "Tested" notes come from release-facts.json, so the page
+// claims only what the framework build tests checked. Fails closed if a framework has no recorded status.
+check(pkg.name === PKG, `shared examples use the package name (${PKG})`);
+const testedNote = (f) => {
+  if (!f.facts.length) return f.fallbackNote;
+  return f.facts
+    .map((k) => {
+      const st = status(k);
+      check(st, `release-facts.json has a status for "${k}"`);
+      return f.facts.length > 1 ? `${k.replace(/ \d.*$/, '')}: ${st}` : st;
+    })
+    .join('. ');
 };
-let fwTabs = '';
+const fwTabs = frameworkTabs('fw', { label: 'Framework examples', panels: 'each' });
 let fwPanels = '';
-// Short tab labels, as in the approved design.
-const SHORT = { vue: 'Vue / Nuxt', element: 'Web / Angular', html: 'HTML', server: 'SVG' };
-for (const [i, [id, label, , note, code]] of fw.entries()) {
-  const on = i === 0;
-  fwTabs += `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${on}" tabindex="${on ? 0 : -1}" data-file="${esc(FILES[id])}">${esc(SHORT[id] || label)}</button>`;
-  fwPanels += `<div role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}"${on ? '' : ' hidden'}><pre tabindex="0"><code>${esc(code)}</code></pre><p class="small"><span data-icon="circle-check" data-size="16"></span><span>${esc(note)}</span></p></div>`;
+for (const [i, f] of FRAMEWORKS.entries()) {
+  const docs = ['react', 'next'].includes(f.id) ? LINKS.react : LINKS.frameworks;
+  const foot = `<span class="tested"><span data-icon="circle-check" data-size="16"></span>${esc(testedNote(f))}</span><a href="${esc(docs)}">Full ${esc(f.name)} documentation ↗</a>`;
+  fwPanels += `<div class="dx-code" role="tabpanel" id="fw-panel-${f.id}" aria-labelledby="fw-tab-${f.id}" data-lines="on"${i ? ' hidden' : ''}>${codePanelInner(f, f.example, { codeId: `fw-code-${f.id}`, foot })}</div>`;
 } // prettier-ignore
+const fixedCode = (key) => {
+  const e = EXAMPLES[key];
+  return `<div class="dx-code" data-lines="off">${codePanelInner(e, e.code, { codeId: `ref-code-${key}` })}</div>`;
+};
+const refToc = SECTIONS.map((x) => `<a href="#${x.id}">${esc(x.title)}</a>`).join('');
 
 // ---- page
 const values = {
@@ -316,9 +198,26 @@ const values = {
   selSvg,
   selVariants,
   selComponent: esc(sel.component),
-  fwFirstFile: esc(FILES[fw[0][0]]),
   fwTabs,
   fwPanels,
+  refToc,
+  pmHero: pmSwitch('pm-hero', { label: 'Package manager for the install command' }),
+  pmDocs: pmSwitch('pm-docs', { label: 'Package manager' }),
+  testedWith: esc(`${facts.tested.node}, ${facts.tested.typescript}`),
+  codeQuickStart: fixedCode('quickStart'),
+  codeVariants: fixedCode('variants'),
+  codeCustomise: fixedCode('customise'),
+  codeTokens: fixedCode('tokens'),
+  codeTypescript: fixedCode('typescript'),
+  codeAccessibility: fixedCode('accessibility'),
+  codeImports: fixedCode('imports'),
+  linkReadme: esc(LINKS.readme),
+  linkInstall: esc(LINKS.installation),
+  linkColour: esc(LINKS.colour),
+  linkA11y: esc(LINKS.accessibility),
+  linkBundle: esc(LINKS.bundle),
+  linkLucide: esc(LINKS.lucide),
+  reactMark: markChip(['react'], 18),
 };
 // The FAQ is generated from website/faq.mjs, the same source as its structured data below.
 values.faq = faqToHtml(FAQ, values);
@@ -386,9 +285,12 @@ const head = `<meta charset="utf-8">
 <meta property="og:image:alt" content="DXBMARK Icons: Technology Outline and Premium Duotone icons in one package">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${jsonForScript(ld)}</script>
-<script>try{if(localStorage.getItem('dx-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+${THEME_SCRIPT}
 <link rel="preload" href="explorer/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="explorer/shared/tokens.css">
+<link rel="stylesheet" href="explorer/shared/ui.css">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="modulepreload" href="explorer/shared/ui.js">
 <link rel="modulepreload" href="explorer/render.js">
 <script type="module" src="assets/app.js"></script>`;
 const html = `<!doctype html>
@@ -403,6 +305,7 @@ ${body}
 
 // ---- write
 check(fs.existsSync(path.join(OUT, 'explorer/catalogue.json')), 'run explorer/build.mjs first (shared catalogue)');
+check(fs.existsSync(path.join(OUT, 'explorer/shared/ui.js')), 'run explorer/build.mjs first (shared interface files)');
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');

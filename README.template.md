@@ -79,6 +79,7 @@ npm install @dxbmark/icons
 ```bash
 pnpm add @dxbmark/icons
 yarn add @dxbmark/icons
+bun add @dxbmark/icons
 ```
 
 React, Vue, Svelte, SolidJS, Preact and react-native-svg are optional peer dependencies. Install only the one your project already uses. Nothing else is needed.
