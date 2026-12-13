@@ -9,6 +9,7 @@ const n = (x) => x.toLocaleString('en-GB');
 const ALL = meta.counts.dataExports;
 const desktop = (p) => ['chromium', 'firefox', 'webkit'].includes(p.project.name);
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const WIDTHS = [320, 375, 390, 414, 500, 768, 860, 1024, 1280, 1440, 1920];
 // Visual tests must not depend on a network font: block Google Fonts so every run uses the same fallback.
 test.beforeEach(async ({ page }) => {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -16,6 +17,21 @@ test.beforeEach(async ({ page }) => {
 const ready = async (page) => {
   await page.goto('explorer/');
   await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
+};
+// On tablet and phone widths the filters live in a drawer. Open it the way a visitor would before using a filter,
+// and close it again (Escape) so the search box and the grid are not behind the backdrop.
+const filters = async (page, fn) => {
+  const open = page.locator('#filters-open');
+  const drawer = await open.isVisible();
+  if (drawer) {
+    await open.click();
+    await expect(open).toHaveAttribute('aria-expanded', 'true');
+  }
+  await fn();
+  if (drawer) {
+    await page.keyboard.press('Escape');
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+  }
 };
 // Types a query and waits until the Explorer has applied exactly that query (data-query on the viewport) and no
 // newer one is pending, so assertions never read a grid that the debounced search is about to replace.
@@ -103,18 +119,65 @@ test.describe('landing page', () => {
     await page.goto('explorer/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   }); // prettier-ignore
-  test('framework tabs: keyboard, panel and copy', async ({ page }) => {
+  test('framework tabs: names, tooltips, keyboard, panel and copy', async ({ page, browserName, context }) => {
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await home(page);
-    const tabs = page.getByRole('tab');
+    const list = page.locator('#framework-tabs');
+    const tabs = list.getByRole('tab');
+    await expect(tabs).toHaveCount(10);
+    // Every tab has an accessible name; the selected one is also named, with its file, in the panel header.
+    expect(await tabs.evaluateAll((ts) => ts.map((t) => t.textContent.trim()))).toEqual([
+      'React', 'Next.js', 'Vue and Nuxt', 'Svelte', 'SolidJS', 'Preact', 'Astro', 'Web Component and Angular', 'HTML and sprites', 'SVG strings',
+    ]);
     await tabs.first().focus();
+    // Keyboard focus shows the tooltip, Escape dismisses it without leaving the tab.
     await page.keyboard.press('ArrowRight');
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#panel-next')).toBeVisible();
-    await expect(page.locator('#panel-react')).toBeHidden();
+    // The tooltip repeats the tab's visible name, so it is shown but hidden from screen readers (no double reading).
+    const tip = page.locator('#dx-tip');
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText('Next.js');
+    await expect(tip).toHaveAttribute('aria-hidden', 'true');
+    await expect(tabs.nth(1)).not.toHaveAttribute('aria-describedby', /./);
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(tabs.nth(1)).toBeFocused();
+    await expect(page.locator('#fw-panel-next')).toBeVisible();
+    await expect(page.locator('#fw-panel-react')).toBeHidden();
+    await expect(page.locator('#fw-panel-next [data-code-file]')).toHaveText('app/icons.tsx');
     await page.keyboard.press('End');
     await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#code-filename')).toHaveText('render.mjs');
-  });
+    await expect(page.locator('#fw-panel-server [data-code-file]')).toHaveText('render.mjs');
+    // One row at 1440 px on the desktop engines.
+    if (desktop(test.info())) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const rows = await tabs.evaluateAll((ts) => new Set(ts.map((t) => Math.round(t.getBoundingClientRect().top))).size);
+      expect(rows).toBe(1);
+    }
+    // Copy gives visible feedback, and the clipboard holds the example exactly as shown.
+    const copy = page.locator('#fw-panel-server [data-code-copy]');
+    await copy.click();
+    await expect(copy).toHaveText(/Copied|Copy failed/);
+    if (browserName === 'chromium')
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        await page.locator('#fw-code-server').evaluate((c) => c.textContent),
+      );
+  }); // prettier-ignore
+  test('package manager switcher: four commands, shared by both switchers, kept after a reload', async ({ page }) => {
+    await home(page);
+    const hero = page.locator('.hero-install [data-pm-switch]');
+    const docs = page.locator('#ref-install [data-pm-switch]');
+    await expect(hero.locator('[data-pm-cmd]')).toHaveText('npm install @dxbmark/icons');
+    for (const [name, cmd] of [['pnpm', 'pnpm add @dxbmark/icons'], ['Yarn', 'yarn add @dxbmark/icons'], ['Bun', 'bun add @dxbmark/icons'], ['npm', 'npm install @dxbmark/icons']]) {
+      await docs.getByRole('tab', { name, exact: true }).click();
+      await expect(docs.locator('[data-pm-cmd]')).toHaveText(cmd);
+      await expect(hero.locator('[data-pm-cmd]')).toHaveText(cmd);
+    }
+    await hero.getByRole('tab', { name: 'Bun', exact: true }).click();
+    await page.reload();
+    await expect(docs.locator('[data-pm-cmd]')).toHaveText('bun add @dxbmark/icons');
+    await expect(docs.getByRole('tab', { name: 'Bun', exact: true })).toHaveAttribute('aria-selected', 'true');
+  }); // prettier-ignore
   test('hero search and suggestions carry the query into the library', async ({ page }) => {
     await home(page);
     await page.locator('#hero-search').fill('cloud upload');
@@ -200,27 +263,27 @@ test.describe('landing page', () => {
     await expect(page.locator('#lib-status')).toBeHidden();
     await expect(page.locator('#copy-svg')).toBeEnabled();
   });
-  test('motion: reduced motion and the Pause button leave nothing animating', async ({ page }) => {
+  test('motion: on by default, finished within five seconds, none with reduced motion, no Pause button', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await home(page);
     await page.locator('[data-filter="duotone"]').click();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // A visitor who paused motion on the old page gets the default again, and the old setting is removed.
+    await page.addInitScript(() => localStorage.setItem('dx-motion', '"paused"'));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.reload();
+    await page.goto('./');
+    await expect(page.locator('#motion-toggle')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /pause motion|enable motion/i })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('dx-motion'))).toBeNull();
+    // The entrance runs and then stops by itself, within five seconds of load.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), { timeout: 5_000 }).toBe(0);
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-    const toggle = page.locator('#motion-toggle');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#motion-label')).toHaveText('Enable motion');
-    await page.locator('#shuffle-icons').click();
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-    await page.reload();
-    await expect(page.locator('#motion-toggle')).toHaveAttribute('aria-pressed', 'true');
-  });
+    await expect(page.locator('#shuffle-icons')).toBeVisible();
+  }); // prettier-ignore
   test('no horizontal scrolling at any width, in both themes', async ({ page }) => {
     for (const theme of ['light', 'dark']) {
       await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
-      for (const width of [320, 375, 390, 414, 500, 768, 860, 1024, 1280, 1440]) {
+      for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto('./');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -235,7 +298,7 @@ test.describe('landing page', () => {
             (e.id ? `#${e.id}` : '') +
             (e.classList.length ? `.${[...e.classList].join('.')}` : '');
           const out = [...document.body.querySelectorAll('*')].filter(
-            (e) => !e.closest('pre, .install code') && e.getBoundingClientRect().right > max + 1,
+            (e) => !e.closest('pre, .dx-pm-cmd code, .dx-tip') && e.getBoundingClientRect().right > max + 1,
           );
           return out
             .filter((e) => !out.includes(e.parentElement))
@@ -255,12 +318,14 @@ test.describe('landing page', () => {
 test.describe('icon explorer', () => {
   test('full catalogue and collections', async ({ page }) => {
     await ready(page);
-    await page.getByRole('radio', { name: 'Premium Duotone' }).click();
-    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(meta.counts.duotone)} icons shown`));
-    await page.getByRole('radio', { name: 'Filled' }).click();
-    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(meta.counts.filled)} icons shown`));
-    await page.getByRole('radio', { name: 'DXBMARK Core' }).click();
-    await expect(page.locator('#count')).toHaveText(new RegExp(`^${meta.counts.dxbmarkCore} icons shown`));
+    await filters(page, async () => {
+      await page.getByRole('radio', { name: 'Premium Duotone' }).click();
+      await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(meta.counts.duotone)} icons shown`));
+      await page.getByRole('radio', { name: 'Filled' }).click();
+      await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(meta.counts.filled)} icons shown`));
+      await page.getByRole('radio', { name: 'DXBMARK Core' }).click();
+      await expect(page.locator('#count')).toHaveText(new RegExp(`^${meta.counts.dxbmarkCore} icons shown`));
+    });
   });
   test('search by name and by Lucide name', async ({ page }) => {
     await ready(page);
@@ -268,27 +333,32 @@ test.describe('icon explorer', () => {
     await search(page, 'server');
     expect(await shown(page)).toBeLessThan(ALL);
     await expect(page.locator('.cell').first()).toBeVisible();
-    await page.getByRole('radio', { name: 'Lucide names' }).click();
+    // An exact name match comes first, ahead of names and tags that only contain the query.
+    await search(page, 'home');
+    await expect(page.locator('.cell').first()).toHaveAttribute('aria-label', /^home \(/);
+    await filters(page, () => page.getByRole('radio', { name: 'Lucide names' }).click());
     await page.getByLabel('Search icons').fill('LayoutDashboard');
     await expect(page.locator('.cell').first()).toBeVisible();
   });
   test('category filter', async ({ page }) => {
     await ready(page);
     const opt = await page.locator('#cat option').nth(1).getAttribute('value');
-    await page.locator('#cat').selectOption(opt);
+    await filters(page, () => page.locator('#cat').selectOption(opt));
     expect(Number((await page.locator('#count').textContent()).replace(/[^0-9]/g, ''))).toBeLessThan(ALL);
   });
   test('size, stroke and colour controls change the rendered icons', async ({ page }) => {
     await ready(page);
-    await page.getByRole('radio', { name: 'Premium Duotone' }).click();
-    await page.locator('#size').fill('48');
-    await expect(page.locator('.cell svg').first()).toHaveAttribute('width', '48');
-    await page.locator('#stroke').fill('1.5');
-    await expect(page.locator('.cell svg').first()).toHaveAttribute('stroke-width', /1\.5/);
-    await page.getByRole('radio', { name: 'Custom' }).click();
-    await page.locator('#sc').fill('#16a34a');
-    await expect(page.locator('.cell svg path[stroke="#16a34a"]').first()).toBeAttached();
-    await page.getByRole('radio', { name: 'Dark' }).click();
+    await filters(page, async () => {
+      await page.getByRole('radio', { name: 'Premium Duotone' }).click();
+      await page.locator('#size').fill('48');
+      await expect(page.locator('.cell svg').first()).toHaveAttribute('width', '48');
+      await page.locator('#stroke').fill('1.5');
+      await expect(page.locator('.cell svg').first()).toHaveAttribute('stroke-width', /1\.5/);
+      await page.getByRole('radio', { name: 'Custom' }).click();
+      await page.locator('#sc').fill('#16a34a');
+      await expect(page.locator('.cell svg path[stroke="#16a34a"]').first()).toBeAttached();
+      await page.getByRole('radio', { name: 'Dark' }).click();
+    });
     await expect(page.locator('.cell.darkbg').first()).toBeVisible();
   });
   test('keyboard: arrows, Enter opens details, Escape closes and returns focus', async ({ page }) => {
@@ -301,6 +371,31 @@ test.describe('icon explorer', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
     expect(await page.evaluate(() => document.activeElement.getAttribute('aria-label'))).toBe(label);
+  });
+  test('long names: truncated in the grid, read in full by screen readers, the tooltip and the inspector', async ({
+    page,
+  }) => {
+    await ready(page);
+    const name = [...meta.icons.map((i) => i.name)].sort((a, b) => b.length - a.length)[0];
+    await search(page, name);
+    const cell = page.locator('.cell', { has: page.locator('.nm', { hasText: new RegExp(`^${name}$`) }) }).first();
+    await expect(cell).toBeVisible();
+    // The visible label is cut with an ellipsis…
+    const nm = cell.locator('.nm');
+    expect(await nm.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    // …but the accessible name, the keyboard tooltip and the inspector all carry the whole name.
+    await expect(cell).toHaveAttribute('aria-label', new RegExp(`^${name}\\b`));
+    await page.getByLabel('Search icons').focus();
+    for (let i = 0; i < 12 && !(await cell.evaluate((e) => e === document.activeElement)); i++)
+      await page.keyboard.press('Tab');
+    await expect(cell).toBeFocused();
+    const tip = page.locator('#dx-tip');
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(name);
+    expect(await tip.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#dname')).toHaveText(name);
+    expect(await page.locator('#dname').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   });
   test('search: rapid typing, repeated and cleared queries, keyboard selection and no results', async ({ page }) => {
     await ready(page);
@@ -348,13 +443,27 @@ test.describe('icon explorer', () => {
     await page.getByRole('gridcell', { name: /^home \(/ }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.locator('#dtitle')).toHaveText('IconHome');
-    await page.getByRole('button', { name: 'Copy SVG' }).click();
-    await expect(page.locator('#dmsg')).toHaveText(/copied|shown in the code box/);
+    const copySvg = page.locator('#cpsvg');
+    await copySvg.click();
+    await expect(copySvg).toHaveText(/Copied|Copy failed/);
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<svg /);
-    for (const tab of ['Vue / Nuxt', 'Svelte', 'Web Component', 'HTML / PHP', 'React']) {
-      await page.getByRole('tab', { name: tab, exact: true }).click();
+    const fw = page.locator('#xfw-tabs');
+    for (const [tab, file] of [
+      ['Vue and Nuxt', 'App.vue'],
+      ['Svelte', 'App.svelte'],
+      ['Web Component and Angular', 'main.ts'],
+      ['HTML and sprites', 'index.html'],
+      ['React', 'App.tsx'],
+    ]) {
+      await fw.getByRole('tab', { name: tab, exact: true }).click();
       await expect(page.locator('#code')).not.toBeEmpty();
+      await expect(page.locator('#code-file')).toHaveText(file);
     }
+    await page.locator('#cpcode').click();
+    if (browserName === 'chromium')
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        `import { IconHome } from '@dxbmark/icons';\n\n<IconHome size={32} />`,
+      );
     const [svgDl] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Download SVG' }).click(),
@@ -430,6 +539,80 @@ test.describe('icon explorer', () => {
     expect(ms).toBeLessThan(15000);
     expect(searchMs).toBeLessThan(2000);
   });
+  test('exports follow the current size, stroke and colours', async ({ page, browserName, context }) => {
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await ready(page);
+    await filters(page, async () => {
+      await page.locator('#size').fill('48');
+      await page.locator('#stroke').fill('1.5');
+      await page.getByRole('radio', { name: 'Custom' }).click();
+      await page.locator('#pc').fill('#16a34a');
+    });
+    await search(page, 'home');
+    await page.getByRole('gridcell', { name: /^home \(/ }).click();
+    await expect(page.locator('#isize')).toHaveValue('48');
+    await expect(page.locator('#code')).toContainText('size={48}');
+    await expect(page.locator('#code')).toContainText('strokeWidth={1.5}');
+    await expect(page.locator('#code')).toContainText('color="#16a34a"');
+    const [svgDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download SVG' }).click()]);
+    const svg = fs.readFileSync(await svgDl.path(), 'utf8');
+    expect(svg).toMatch(/width="48"/);
+    expect(svg).toMatch(/stroke-width="1\.5"/);
+    expect(svg).toContain('#16a34a');
+  }); // prettier-ignore
+  test('reset, empty state, results note and metadata', async ({ page }) => {
+    await ready(page);
+    await expect(page.locator('#reset')).toBeDisabled();
+    await expect(page.locator('#note')).toContainText(`${n(meta.counts.outline)} outline`);
+    await search(page, 'zzqx-no-such-icon');
+    await expect(page.locator('#empty')).toBeVisible();
+    await page.locator('#empty-reset').click();
+    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
+    await expect(page.locator('#reset')).toBeDisabled();
+    await filters(page, async () => {
+      await page.getByRole('radio', { name: 'Premium Duotone' }).click();
+      await expect(page.locator('#reset')).toBeEnabled();
+      await page.locator('#reset').click();
+      await expect(page.getByRole('radio', { name: 'All', exact: true })).toHaveAttribute('aria-checked', 'true');
+    });
+    const head = page.locator('head');
+    await expect(head.locator('link[rel=canonical]')).toHaveAttribute('href', /^https:\/\/.+\/explorer\/$/);
+    await expect(head.locator('meta[property="og:url"]')).toHaveAttribute('content', /^https:\/\/.+\/explorer\/$/);
+    await expect(head.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https:\/\/.+social-preview\.png$/);
+    for (const href of await page.locator('link[rel~=icon], link[rel=apple-touch-icon]').evaluateAll((ls) => ls.map((l) => l.href)))
+      expect((await page.request.get(href)).status(), href).toBe(200);
+    await page.reload();
+    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
+  }); // prettier-ignore
+  test('narrow screens: filters drawer and inspector sheet', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await ready(page);
+    const open = page.locator('#filters-open');
+    await expect(open).toBeVisible();
+    await open.click();
+    await expect(open).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('radio', { name: 'Premium Duotone' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+    await expect(open).toBeFocused();
+    await page.locator('.cell').first().click();
+    await expect(page.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+  test('no horizontal scrolling at any width, in both themes, with the inspector open', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await ready(page);
+        await page.locator('.cell').first().click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `${theme} ${width} px`).toBeLessThanOrEqual(0);
+      }
+    }
+  }); // prettier-ignore
   test('visual: duotone grid, light and dark', async ({ page }, info) => {
     test.skip(!desktop(info), 'one layout per desktop engine');
     await ready(page);
@@ -445,6 +628,46 @@ test.describe('icon explorer', () => {
 });
 
 test.describe('storybook', () => {
+  // An HTTP 200 is not enough: each Docs page must show its heading and real content, with no script errors or
+  // failed requests, inside the same iframe that the Storybook manager loads.
+  test('every Docs page shows its heading and content', async ({ page, request }) => {
+    const problems = [];
+    page.on('pageerror', (e) => problems.push(`script error: ${e.message}`));
+    page.on('requestfailed', (r) => problems.push(`failed request: ${r.url()}`));
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    const idx = await (await request.get('storybook/index.json')).json();
+    const docs = Object.values(idx.entries).filter((e) => e.type === 'docs');
+    expect(docs.map((d) => d.id)).toEqual(
+      expect.arrayContaining(['introduction--docs', 'collections--docs', 'components-icon-props--docs']),
+    );
+    expect(docs.length).toBeGreaterThanOrEqual(10);
+    for (const d of docs) {
+      await page.goto(`storybook/iframe.html?id=${d.id}&viewMode=docs`);
+      const root = page.locator('#storybook-docs');
+      await expect(root.locator('h1').first(), d.id).toBeVisible();
+      await expect(root.locator('h1').first(), d.id).not.toBeEmpty();
+      await expect(root.locator('p, table, pre').first(), d.id).toBeVisible();
+      await expect.poll(async () => (await root.innerText()).trim().length, d.id).toBeGreaterThan(200);
+    }
+    expect(problems).toEqual([]);
+  });
+  test('manager: DXBMARK brand, sidebar, deep links to Docs and Canvas, favicon', async ({ page, request }, info) => {
+    test.skip(!desktop(info), 'the manager layout is checked on the desktop engines');
+    await page.goto('storybook/?path=/docs/introduction--docs');
+    await expect(page.locator('img[alt="DXBMARK Icons"]').first()).toBeVisible();
+    await expect(page).toHaveTitle(/DXBMARK Icons/);
+    const sidebar = page.locator('#storybook-explorer-tree');
+    for (const name of ['Introduction', 'Collections', 'Technology Outline', 'Premium Duotone', 'Framework support'])
+      await expect(sidebar.getByText(name, { exact: true }).first()).toBeVisible();
+    const frame = page.frameLocator('#storybook-preview-iframe');
+    await expect(frame.locator('#storybook-docs h1').first()).toHaveText(/\S/);
+    const idx = await (await request.get('storybook/index.json')).json();
+    const story = Object.values(idx.entries).find((e) => e.type === 'story');
+    await page.goto(`storybook/?path=/story/${story.id}`);
+    await expect(frame.locator('#storybook-root svg').first()).toBeVisible();
+    for (const href of await page.locator('link[rel~=icon]').evaluateAll((ls) => ls.map((l) => l.href)))
+      expect((await request.get(href)).status(), href).toBe(200);
+  }); // prettier-ignore
   test('every story renders, with a reviewed screenshot', async ({ page, request }, info) => {
     test.skip(!desktop(info), 'stories are checked on the desktop engines');
     const idx = await (await request.get('storybook/index.json')).json();

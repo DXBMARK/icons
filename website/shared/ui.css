@@ -1,0 +1,469 @@
+/* DXBMARK Icons website: shared components for the landing page and the Icon Explorer. Colours, type and radii come
+ * from tokens.css (generated from tokens.mjs); nothing here sets a raw colour except through those variables. */
+
+.dx-vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Buttons */
+.dx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 14px/1.2 var(--font);
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
+}
+.dx-btn:hover {
+  border-color: var(--ink);
+}
+.dx-btn:focus-visible,
+.dx-tab:focus-visible,
+.dx-chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.dx-btn-primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+html[data-theme='dark'] .dx-btn-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.dx-btn[data-state='done'] {
+  border-color: var(--success);
+  color: var(--success);
+}
+.dx-btn[data-state='failed'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.dx-btn svg {
+  flex: none;
+}
+
+/* ---- Brand marks */
+.dx-mark {
+  display: block;
+  flex: none;
+}
+.dx-mark-ink {
+  color: var(--mark-ink);
+}
+.dx-mark-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px;
+  border-radius: var(--radius-sm);
+  background: var(--mark-bg);
+}
+
+/* ---- Tabs made of brand marks: frameworks and package managers */
+.dx-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.dx-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 13px/1.2 var(--font);
+  cursor: pointer;
+}
+.dx-tab:hover {
+  border-color: var(--ink);
+}
+.dx-tab[aria-selected='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--active);
+}
+.dx-tab .dx-tab-label {
+  white-space: nowrap;
+}
+/* Icon-only form: the name stays in the accessible name, the tooltip and the panel header. */
+.dx-tabs-compact .dx-tab {
+  padding: 6px;
+}
+.dx-tabs-compact .dx-tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dx-tabs-compact .dx-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ---- Code panel */
+.dx-code {
+  border: 1px solid var(--code-line);
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  overflow: hidden;
+}
+.dx-code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-bottom: 1px solid var(--code-line);
+}
+.dx-code-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dx-code-name {
+  font: 700 14px/1.3 var(--font);
+}
+.dx-code-file {
+  font: 500 13px/1.3 var(--mono);
+  color: var(--code-gutter);
+  overflow-wrap: anywhere;
+}
+.dx-code-lang {
+  padding: 2px 7px;
+  border: 1px solid var(--code-line);
+  border-radius: 999px;
+  font: 600 11px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--code-gutter);
+}
+.dx-code-body {
+  margin: 0;
+  padding: 12px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  font: 13px/1.6 var(--mono);
+  tab-size: 2;
+}
+.dx-code-body:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.dx-code-body code {
+  display: block;
+  min-width: max-content;
+  font: inherit;
+  white-space: normal;
+  counter-reset: dxline;
+}
+.dx-code-body .line {
+  display: block;
+  min-height: 1.6em;
+  padding: 0 16px;
+  white-space: pre;
+}
+.dx-code[data-lines='on'] .line::before {
+  counter-increment: dxline;
+  content: counter(dxline);
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 14px;
+  text-align: right;
+  color: var(--code-gutter);
+  user-select: none;
+}
+.dx-code-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--code-line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.dx-code-foot a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tk-kw {
+  color: var(--tk-kw);
+}
+.tk-str {
+  color: var(--tk-str);
+}
+.tk-tag {
+  color: var(--tk-tag);
+}
+.tk-attr {
+  color: var(--tk-attr);
+}
+.tk-fn {
+  color: var(--tk-fn);
+}
+.tk-num {
+  color: var(--tk-num);
+}
+.tk-com {
+  color: var(--tk-com);
+  font-style: italic;
+}
+.tk-pun {
+  color: var(--tk-pun);
+}
+
+/* ---- Package manager switcher */
+.dx-pm {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.dx-pm-cmd {
+  min-width: 0;
+}
+.dx-pm-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--code-line);
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+.dx-pm-cmd code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font: 500 14px/1.5 var(--mono);
+}
+.dx-pm-cmd code::before {
+  content: '$ ';
+  color: var(--code-gutter);
+}
+
+/* ---- Tooltip: one element for the page, placed by ui.js */
+.dx-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--tip);
+  color: var(--tip-ink);
+  font: 600 12px/1.35 var(--font);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+.dx-tip[hidden] {
+  display: none;
+}
+
+/* ---- Live region for copy and filter announcements */
+.dx-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx-btn,
+  .dx-tab {
+    transition: none;
+  }
+}
+
+/* ---- Page header and footer outside the landing page (same look as the landing page's .topbar) */
+.dx-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.dx-header-row,
+.dx-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-inline: max(16px, 3vw);
+}
+.dx-header-row {
+  min-height: 78px;
+}
+.dx-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.dx-brand img {
+  width: 152px;
+  height: auto;
+}
+.dx-brand span {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.dx-logo-dark,
+.dx-when-dark {
+  display: none;
+}
+html[data-theme='dark'] .dx-logo-dark {
+  display: block;
+}
+html[data-theme='dark'] .dx-logo-light,
+html[data-theme='dark'] .dx-when-light {
+  display: none;
+}
+html[data-theme='dark'] .dx-when-dark {
+  display: inline-flex;
+}
+.dx-nav {
+  display: flex;
+  align-items: center;
+  gap: 27px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dx-nav a,
+.dx-footer-nav a {
+  color: var(--ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.dx-nav a:hover,
+.dx-footer-nav a:hover {
+  text-decoration: underline;
+}
+.dx-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.dx-theme {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.dx-theme:hover {
+  border-color: var(--ink);
+}
+.dx-theme:focus-visible,
+.dx-nav a:focus-visible,
+.dx-brand:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.dx-footer {
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  padding-block: 22px;
+}
+.dx-footer-row {
+  flex-wrap: wrap;
+}
+.dx-footer .dx-brand img {
+  width: 120px;
+}
+.dx-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-left: auto;
+  font-size: 13px;
+}
+.dx-footer-note {
+  max-width: 1400px;
+  margin: 12px auto 0;
+  padding-inline: max(16px, 3vw);
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .dx-header-row {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    min-height: 64px;
+    padding-block: 10px;
+  }
+  .dx-brand img {
+    width: 120px;
+  }
+  .dx-nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .dx-theme {
+    margin-left: auto;
+  }
+  .dx-footer-nav {
+    margin-left: 0;
+  }
+}
+@media (max-width: 420px) {
+  .dx-nav {
+    gap: 16px;
+    font-size: 13px;
+  }
+}

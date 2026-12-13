@@ -49,12 +49,22 @@ const catalogue = {
 };
 fs.writeFileSync(path.join(OUTDIR, 'catalogue.json'), JSON.stringify(catalogue));
 for (const f of ['app.js', 'style.css']) fs.copyFileSync(path.join(ROOT, 'explorer/src', f), path.join(OUTDIR, f));
+// Shared interface files for the landing page and the Explorer (website/shared). tokens.css is generated from tokens.mjs.
+const SHARED = path.join(ROOT, 'website/shared');
+fs.mkdirSync(path.join(OUTDIR, 'shared'), { recursive: true });
+for (const f of ['ui.css', 'ui.js', 'highlight.js', 'frameworks.js'])
+  fs.copyFileSync(path.join(SHARED, f), path.join(OUTDIR, 'shared', f));
+fs.copyFileSync(path.join(SHARED, 'marks/README.md'), path.join(OUTDIR, 'shared/MARKS-NOTICE.md'));
+const { tokensCss } = await import(pathToFileURL(path.join(SHARED, 'tokens.mjs')).href);
+fs.writeFileSync(path.join(OUTDIR, 'shared/tokens.css'), tokensCss());
 
 // First paint without waiting for catalogue.json: the header facts, sub-title, category list and footer are
 // written into the page at build time with the same text app.js sets after loading, so nothing moves when it
 // loads. The first screen of icons is drawn with the package's own renderer in the default settings, and
 // app.js replaces it on its first render. Fails closed if a marker in index.html changes.
 const { toSvg } = await import(pathToFileURL(path.join(DIST, 'esm/core/render.js')).href);
+const { header, footer, THEME_SCRIPT } = await import(pathToFileURL(path.join(SHARED, 'layout.mjs')).href);
+const { frameworkTabs } = await import(pathToFileURL(path.join(SHARED, 'components.mjs')).href);
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const nodes = (ps) => ps.map((p) => (typeof p === 'string' ? ['path', { d: p }] : ['path', { d: p[0], ...p[1] }]));
@@ -93,7 +103,7 @@ const svgOpts = {
 const cells = first
   .map(
     ([name, data, variant]) =>
-      `<div class="cell">${toSvg(data, { ...svgOpts, variant })}<span>${esc(name)}</span></div>`,
+      `<div class="cell"><span class="glyph">${toSvg(data, { ...svgOpts, variant })}</span><span class="nm">${esc(name)}</span></div>`,
   )
   .join('');
 // The three option groups in the tools row, in the default state app.js starts from (seg() in app.js).
@@ -137,8 +147,8 @@ put(
 );
 put('<option value="">All categories</option>', options, 'explorer categories');
 put(
-  '<div class="seg" role="radiogroup" aria-label="Collection" id="coll"></div>',
-  `<div class="seg" role="radiogroup" aria-label="Collection" id="coll">${segButtons(COLLS, 'all')}</div>`,
+  '<div class="seg vseg" role="radiogroup" aria-label="Collection" id="coll"></div>',
+  `<div class="seg vseg" role="radiogroup" aria-label="Collection" id="coll">${segButtons(COLLS, 'all')}</div>`,
   'explorer collections',
 );
 put(
@@ -151,26 +161,47 @@ put(
   `<div class="seg" role="radiogroup" aria-label="Background" id="bg">${segButtons(BGS, 'light')}</div>`,
   'explorer backgrounds',
 );
-put('<p id="foot"></p>', `<p id="foot">${foot}</p>`, 'explorer footer');
+put(
+  '<div class="seg" role="radiogroup" aria-label="Preview background" id="ibg"></div>',
+  `<div class="seg" role="radiogroup" aria-label="Preview background" id="ibg">${segButtons(BGS, 'light')}</div>`,
+  'explorer inspector backgrounds',
+);
 put(
   '<div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div>',
   `<div id="grid" class="pre" role="grid" aria-label="Icons" aria-rowcount="0" aria-hidden="true">${cells}</div>`,
   'explorer first screen',
 );
-// Canonical address (always https) and the theme switch icons, drawn by the package renderer.
-const canonical = canonicalFrom(process.env.SITE_ORIGIN, process.env.SITE_BASE_PATH) + 'explorer/';
-put('<!-- canonical -->', `<link rel="canonical" href="${esc(canonical)}" />`, 'explorer canonical');
-for (const [name, file] of [
-  ['moon', 'iconMoon.js'],
-  ['sun', 'iconSun.js'],
-]) {
-  const icon = (await import(pathToFileURL(path.join(DIST, 'esm/data', file)).href)).default;
-  put(
-    `data-build-icon="${name}"></span>`,
-    `aria-hidden="true">${toSvg(icon, { size: 18, quiet: true })}</span>`,
-    'explorer ' + name,
-  );
-}
+// Canonical address (always https), social card, shared header and footer, framework tabs and interface icons, all
+// written at build time. Icons are drawn by the package renderer.
+const siteRoot = canonicalFrom(process.env.SITE_ORIGIN, process.env.SITE_BASE_PATH);
+const canonical = siteRoot + 'explorer/';
+put(
+  '<!-- canonical -->',
+  `<link rel="canonical" href="${esc(canonical)}" />\n    <meta property="og:url" content="${esc(canonical)}" />\n    <meta property="og:image" content="${esc(siteRoot + 'social-preview.png')}" />\n    <meta property="og:image:alt" content="DXBMARK Icons: Technology Outline and Premium Duotone icons in one package" />`,
+  'explorer canonical',
+);
+const uiIcon = async (name, size = 18) => {
+  const file =
+    'icon' +
+    name
+      .split('-')
+      .map((w) => w[0].toUpperCase() + w.slice(1))
+      .join('') +
+    '.js';
+  const p = path.join(DIST, 'esm/data', file);
+  if (!fs.existsSync(p)) throw new Error(`interface icon ${name} is missing (${file})`);
+  return toSvg((await import(pathToFileURL(p).href)).default, { size, quiet: true });
+};
+put('<!-- theme-script -->', THEME_SCRIPT, 'explorer theme script');
+put(
+  '<!-- header -->',
+  header({ base: '../', current: 'explorer', moon: await uiIcon('moon'), sun: await uiIcon('sun') }),
+  'explorer header',
+);
+put('<!-- footer -->', footer({ base: '../', note: foot }), 'explorer footer');
+put('<!-- framework-tabs -->', frameworkTabs('xfw', { label: 'Framework' }), 'explorer framework tabs');
+for (const m of [...html.matchAll(/<span([^>]*) data-build-icon="([a-z-]+)"><\/span\s*>/g)])
+  put(m[0], `<span${m[1]} aria-hidden="true">${await uiIcon(m[2])}</span>`, 'explorer icon ' + m[2]);
 fs.writeFileSync(path.join(OUTDIR, 'index.html'), html);
 fs.copyFileSync(path.join(DIST, 'esm/core/render.js'), path.join(OUTDIR, 'render.js'));
 // Self-hosted Inter (OFL-1.1): no request to a third-party font service. The licence travels with the font file.

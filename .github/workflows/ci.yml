@@ -217,6 +217,13 @@ jobs:
           path: tarball
       # Production builds of Astro, Nuxt, Next.js and Angular apps against the tested tarball.
       - run: bash tests/frameworks/builds.sh tarball/*.tgz "$RUNNER_TEMP/frameworks"
+      # The same tarball installed with npm, pnpm, Yarn Classic, Yarn Plug'n'Play and Bun (tools pinned in
+      # tests/package-managers/tools, installed without scripts): imports, require(), subpaths and TypeScript.
+      - name: Package manager smoke tests
+        run: |
+          npm ci --prefix tests/package-managers/tools --ignore-scripts --no-audit --no-fund
+          node tests/package-managers/run-all.mjs tarball/*.tgz "$RUNNER_TEMP/package-managers.md"
+          cat "$RUNNER_TEMP/package-managers.md" >> "$GITHUB_STEP_SUMMARY"
 
   supply-chain:
     name: Secrets and known vulnerabilities

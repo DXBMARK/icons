@@ -12,7 +12,7 @@
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/iconify-export.mjs",
     "test": "vitest run tests/unit",
-    "lint": "eslint src scripts sources tests/unit tests/visual tests/playwright explorer website && prettier --check src scripts tests explorer/src website storybook/stories storybook/.storybook storybook/smoke.mjs eslint.config.mjs sources",
+    "lint": "eslint src scripts sources tests/unit tests/visual tests/playwright explorer website && prettier --check src scripts tests explorer/src website storybook/stories storybook/.storybook storybook/docs storybook/smoke.mjs eslint.config.mjs sources",
     "pack": "cd package && npm pack",
     "check:package": "publint package && attw package/*.tgz --profile esm-only --exclude-entrypoints ./tokens.css",
     "build:site": "node scripts/build.mjs && node scripts/iconify-export.mjs && node explorer/build.mjs site/explorer && node scripts/build-site.mjs site && cd storybook && npm ci --ignore-scripts --no-audit --no-fund && npx storybook build -o ../site/storybook --quiet",
@@ -21,7 +21,7 @@
     "reports": "node scripts/reports.mjs",
     "test:visual": "node tests/visual/visual.mjs",
     "check:release": "node scripts/check-release-readiness.mjs",
-    "format": "prettier --write src scripts tests explorer/src website storybook/stories storybook/.storybook storybook/smoke.mjs eslint.config.mjs sources",
+    "format": "prettier --write src scripts tests explorer/src website storybook/stories storybook/.storybook storybook/docs storybook/smoke.mjs eslint.config.mjs sources",
     "typecheck": "tsc --noEmit --allowJs --checkJs --strict false --noImplicitAny false --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck src/core/render.js",
     "test:browser": "playwright test -c tests/playwright/playwright.config.mjs",
     "serve": "node scripts/serve.mjs site 4301 /icons/",

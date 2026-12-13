@@ -1,0 +1,17 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import meta from '@dxbmark/icons/metadata';
+import { IconGrid } from './IconGrid.jsx';
+
+<Meta title="Styles/DXBMARK Core" />
+
+# DXBMARK Core
+
+{meta.counts.dxbmarkCore} service icons for DXBMARK products and services, each named after the service (`IconDxManagedHosting`). Geometry comes from Tabler; the names and duotone colour roles are DXBMARK's. Every Core icon has outline and duotone variants, and some also have a filled variant.
+
+<IconGrid variant="duotone" items={meta.dxbmark.map((d) => ({ component: d.component, label: d.label }))} />
+
+<IconGrid
+  variant="duotone"
+  dark
+  items={meta.dxbmark.slice(0, 12).map((d) => ({ component: d.component, label: d.label }))}
+/>

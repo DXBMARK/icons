@@ -1,0 +1,44 @@
+import { Meta, Source } from '@storybook/addon-docs/blocks';
+import { dark } from './siteTheme.js';
+import meta from '@dxbmark/icons/metadata';
+
+<Meta title="Introduction" />
+
+# DXBMARK Icons
+
+One open-source package of SVG icons for React, Vue, Svelte, SolidJS, Preact, Astro, Angular (Web Component) and plain HTML.
+It has {meta.counts.outline.toLocaleString('en-GB')} Technology Outline icons, {meta.duotone.eligible.toLocaleString('en-GB')} Premium Duotone styles,
+{meta.counts.filled.toLocaleString('en-GB')} Tabler Filled icons and {meta.counts.dxbmarkCore} DXBMARK Core service icons. MIT licensed, with no runtime dependencies.
+
+## Getting started
+
+Install with your package manager:
+
+<Source
+  language="bash"
+  dark={dark}
+  code={`npm install @dxbmark/icons
+pnpm add @dxbmark/icons
+yarn add @dxbmark/icons
+bun add @dxbmark/icons`}
+/>
+
+Then import an icon by name:
+
+<Source language="tsx" dark={dark} code={`import { IconServerCog, IconDxManagedHosting } from '@dxbmark/icons';
+
+<IconServerCog size={20} />;
+<IconDxManagedHosting variant="duotone" title="Managed hosting" />;`} />
+
+React, Vue, Svelte, SolidJS, Preact and react-native-svg are optional peer dependencies: install only the one your project already uses.
+
+## In this Storybook
+
+- **Collections**: every design direction, by category.
+- **Technology Outline**, **Premium Duotone**, **Filled** and **DXBMARK Core**: one page each.
+- **Colour roles**: how duotone colours are assigned, with live controls.
+- **Framework support**: which frameworks are tested, and how.
+- **Icon props**: every component property, with controls.
+- **Accessibility** and **Examples**: accessible names and common patterns.
+
+The full catalogue, with search, customisation and downloads, is in the [Icon Explorer](../explorer/). The complete reference is the [README on GitHub](https://github.com/DXBMARK/icons#readme).

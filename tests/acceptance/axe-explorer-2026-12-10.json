@@ -1,9 +1,10 @@
 {
   "tool": "axe-core 4.14.1",
   "url": "explorer (jsdom)",
-  "passes": 38,
+  "passes": 42,
   "violations": [],
   "incomplete": [
+    "aria-allowed-role",
     "landmark-one-main",
     "page-has-heading-one"
   ]

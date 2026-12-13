@@ -6,12 +6,19 @@
     <title>DXBMARK Icon Explorer: search 6,952 SVG and React icons</title>
     <meta
       name="description"
-      content="Search every DXBMARK icon: Technology Outline, Premium Duotone, Tabler Filled and DXBMARK Core. Change size, stroke and colours, then copy SVG, React or framework code, or download SVG and PNG."
+      content="Search every DXBMARK icon: Technology Outline, Premium Duotone, Tabler Filled and DXBMARK Core. Change size, stroke and colours, then copy SVG or framework code, or download SVG and PNG."
     />
+    <meta name="theme-color" content="#0A1F46" />
+    <!-- canonical -->
     <meta property="og:title" content="DXBMARK Icon Explorer" />
     <meta property="og:description" content="Search, customise and download every icon in @dxbmark/icons." />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DXBMARK Icons" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
     <style>
       @font-face {
         font-family: 'Inter';
@@ -21,112 +28,154 @@
         src: url('fonts/inter-latin-wght-normal.woff2') format('woff2');
       }
     </style>
-    <!-- canonical -->
-    <link rel="icon" href="../favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
-    <script>
-      try {
-        if (localStorage.getItem('dx-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-      } catch (e) {}
-    </script>
+    <!-- theme-script -->
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="shared/ui.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="modulepreload" href="render.js" />
-    <link rel="preload" href="catalogue.json" as="fetch" crossorigin />
+    <link rel="modulepreload" href="shared/ui.js" />
   </head>
   <body>
     <a class="skip" href="#q">Skip to search</a>
-    <header class="site">
-      <a class="logo" href="../"
-        ><img
-          class="lightlogo"
-          src="../assets/dxbmark-horizontal-light.webp"
-          width="480"
-          height="114"
-          alt="DXBMARK"
-        /><img
-          class="darklogo"
-          src="../assets/dxbmark-horizontal-dark.webp"
-          width="480"
-          height="114"
-          alt="DXBMARK"
-        /><span>Icons</span></a
-      >
-      <nav class="sitenav" aria-label="Main navigation">
-        <a href="../#collections">Collections</a><a href="../#studio">Icon library</a><a href="../#developers">Docs</a
-        ><a href="https://github.com/DXBMARK/icons">GitHub</a>
-      </nav>
-      <button type="button" class="themebtn" id="theme" aria-pressed="false" aria-label="Switch to dark theme">
-        <span class="when-light" data-build-icon="moon"></span><span class="when-dark" data-build-icon="sun"></span>
-      </button>
-    </header>
-    <section class="band top" aria-label="Explorer overview">
-      <div class="brand">
+    <!-- header -->
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-row">
         <div>
-          <h1>DXBMARK Icon Explorer</h1>
+          <h1 id="page-title">Icon Explorer</h1>
           <p id="sub">Every icon in <code>@dxbmark/icons</code>, from local data.</p>
         </div>
+        <div class="facts" id="facts" aria-live="polite"></div>
       </div>
-      <div class="facts" id="facts" aria-live="polite"></div>
     </section>
-    <div class="band tools" role="search">
-      <label class="q"
-        ><span class="vh">Search icons</span
-        ><input id="q" type="search" placeholder="Search by name, keyword, category or Lucide name" autocomplete="off"
-      /></label>
-      <div class="seg" role="radiogroup" aria-label="Collection" id="coll"></div>
-      <label class="sel"
-        ><span>Category</span
-        ><select id="cat">
-          <option value="">All categories</option>
-        </select></label
-      >
-      <label class="rng"
-        ><span>Size <b id="sizev">32</b> px</span><input id="size" type="range" min="16" max="64" step="4" value="32"
-      /></label>
-      <label class="rng"
-        ><span>Stroke <b id="strokev">2</b></span
-        ><input id="stroke" type="range" min="1" max="3" step="0.25" value="2"
-      /></label>
-      <div class="colours">
-        <span>Colours</span>
-        <div class="seg" role="radiogroup" aria-label="Colour preset" id="preset"></div>
-        <label class="sw"><span class="vh">Primary colour</span><input id="pc" type="color" value="#0A1F46" /></label>
-        <label class="sw"><span class="vh">Secondary colour</span><input id="sc" type="color" value="#F97E1B" /></label>
-      </div>
-      <div class="seg" role="radiogroup" aria-label="Background" id="bg"></div>
-    </div>
-    <main class="band main">
-      <p id="count" class="count" aria-live="polite" aria-busy="true">Loading the catalogue…</p>
-      <div id="viewport" class="viewport" tabindex="-1" aria-busy="true">
-        <div id="spacer"><div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div></div>
-      </div>
-    </main>
-    <div id="detail" class="detail" role="dialog" aria-modal="true" aria-labelledby="dtitle" hidden>
-      <div class="dhead">
-        <h2 id="dtitle"></h2>
-        <button id="dclose" class="btn" aria-label="Close details">Close</button>
-      </div>
-      <div class="dbody">
-        <div class="dprev" id="dprev"></div>
-        <div class="seg" role="radiogroup" aria-label="Variant" id="dvar"></div>
-        <div class="dactions">
-          <button class="btn primary" id="cpsvg">Copy SVG</button
-          ><button class="btn" id="cpimp">Copy React import</button><button class="btn" id="dlsvg">Download SVG</button
-          ><button class="btn" id="dlpng">Download PNG</button>
+    <div class="x-layout">
+      <aside class="x-filters" id="filters" aria-labelledby="filters-h">
+        <div class="x-filters-head">
+          <h2 id="filters-h">Filters</h2>
+          <button type="button" class="dx-btn x-filters-close" id="filters-close">Close</button>
         </div>
-        <p class="msg" id="dmsg" aria-live="polite"></p>
-        <h3>Use it</h3>
-        <div class="seg small" role="tablist" aria-label="Framework" id="fw"></div>
-        <div class="codebox">
-          <pre><code id="code"></code></pre>
-          <button class="btn copy" id="cpcode">Copy</button>
+        <fieldset class="x-field">
+          <legend>Collection</legend>
+          <div class="seg vseg" role="radiogroup" aria-label="Collection" id="coll"></div>
+        </fieldset>
+        <label class="x-field sel"
+          ><span>Category</span
+          ><select id="cat">
+            <option value="">All categories</option>
+          </select></label
+        >
+        <label class="x-field rng"
+          ><span>Icon size <output id="sizev" for="size">32</output> px</span
+          ><input id="size" type="range" min="16" max="64" step="4" value="32"
+        /></label>
+        <label class="x-field rng"
+          ><span>Stroke width <output id="strokev" for="stroke">2</output></span
+          ><input id="stroke" type="range" min="1" max="3" step="0.25" value="2"
+        /></label>
+        <fieldset class="x-field">
+          <legend>Colours</legend>
+          <div class="seg" role="radiogroup" aria-label="Colour preset" id="preset"></div>
+          <div class="swatches">
+            <label class="sw"><input id="pc" type="color" value="#0A1F46" /><span>Primary colour</span></label>
+            <label class="sw"><input id="sc" type="color" value="#F97E1B" /><span>Secondary colour</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="x-field">
+          <legend>Preview background</legend>
+          <div class="seg" role="radiogroup" aria-label="Background" id="bg"></div>
+        </fieldset>
+        <button type="button" class="dx-btn" id="reset" disabled>Reset filters</button>
+      </aside>
+      <main class="x-results" id="main">
+        <div class="x-search" role="search">
+          <label class="q"
+            ><span class="dx-vh">Search icons</span><span class="q-icon" data-build-icon="search"></span
+            ><input
+              id="q"
+              type="search"
+              placeholder="Search by name, keyword, category or Lucide name"
+              autocomplete="off"
+          /></label>
+          <button
+            type="button"
+            class="dx-btn x-filters-open"
+            id="filters-open"
+            aria-expanded="false"
+            aria-controls="filters"
+          >
+            <span data-build-icon="adjustments-horizontal"></span>Filters
+          </button>
         </div>
-        <h3>Licence and provenance</h3>
-        <dl class="prov" id="prov"></dl>
-      </div>
+        <div class="x-status">
+          <p id="count" class="count" aria-live="polite" aria-busy="true">Loading the catalogue…</p>
+          <p id="note" class="x-note"></p>
+        </div>
+        <div id="viewport" class="viewport" tabindex="-1" aria-busy="true">
+          <div id="spacer"><div id="grid" role="grid" aria-label="Icons" aria-rowcount="0"></div></div>
+        </div>
+        <div class="x-empty" id="empty" hidden>
+          <p><strong>No icons match these filters.</strong> Try another word, or show every collection.</p>
+          <button type="button" class="dx-btn" id="empty-reset">Reset filters</button>
+        </div>
+      </main>
+      <div class="x-backdrop" id="backdrop" hidden></div>
+      <aside id="detail" class="detail" role="dialog" aria-modal="false" aria-labelledby="dtitle" hidden>
+        <div class="dhead">
+          <div>
+            <p class="dkind" id="dkind"></p>
+            <h2 id="dtitle"></h2>
+            <p class="dname" id="dname"></p>
+          </div>
+          <button type="button" id="dclose" class="dx-btn" aria-label="Close details">Close</button>
+        </div>
+        <div class="dbody">
+          <div class="dprev" id="dprev"></div>
+          <div class="seg" role="radiogroup" aria-label="Variant" id="dvar"></div>
+          <div class="dcustom">
+            <label class="rng"
+              ><span>Size <output id="isizev" for="isize">32</output> px</span
+              ><input id="isize" type="range" min="16" max="64" step="4" value="32"
+            /></label>
+            <label class="rng"
+              ><span>Stroke <output id="istrokev" for="istroke">2</output></span
+              ><input id="istroke" type="range" min="1" max="3" step="0.25" value="2"
+            /></label>
+            <div class="swatches">
+              <label class="sw"><input id="ipc" type="color" value="#0A1F46" /><span>Primary</span></label>
+              <label class="sw"><input id="isc" type="color" value="#F97E1B" /><span>Secondary</span></label>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Preview background" id="ibg"></div>
+          </div>
+          <div class="dactions">
+            <button type="button" class="dx-btn dx-btn-primary" id="cpsvg">Copy SVG</button
+            ><button type="button" class="dx-btn" id="cpimp">Copy import</button
+            ><button type="button" class="dx-btn" id="dlsvg">Download SVG</button
+            ><button type="button" class="dx-btn" id="dlpng">Download PNG</button>
+          </div>
+          <p class="msg" id="dmsg" aria-live="polite"></p>
+          <h3>Use it</h3>
+          <!-- framework-tabs -->
+          <div class="dx-code" id="xfw-panel" role="tabpanel" aria-labelledby="xfw-tab-react" data-lines="off">
+            <div class="dx-code-head">
+              <div class="dx-code-title">
+                <span id="code-mark"></span><span class="dx-code-name" id="code-name">React</span
+                ><span class="dx-code-file" id="code-file">App.tsx</span
+                ><span class="dx-code-lang" id="code-lang">TSX</span>
+              </div>
+              <button type="button" class="dx-btn" id="cpcode"><span data-copy-label>Copy code</span></button>
+            </div>
+            <pre
+              class="dx-code-body"
+              tabindex="0"
+              aria-label="Code for the selected framework"
+            ><code id="code"></code></pre>
+          </div>
+          <h3>Details</h3>
+          <dl class="prov" id="prov"></dl>
+        </div>
+      </aside>
     </div>
-    <footer class="band foot"><p id="foot"></p></footer>
+    <!-- footer -->
     <script type="module" src="app.js"></script>
   </body>
 </html>

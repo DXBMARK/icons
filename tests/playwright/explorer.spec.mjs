@@ -1,22 +1,38 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 const E = 'http://localhost:4301/';
+// On phone widths the filters live in a drawer: open it the way a visitor would, then close it with Escape so the
+// grid is not behind the backdrop.
+const filters = async (page, fn) => {
+  const open = page.locator('#filters-open');
+  const drawer = await open.isVisible();
+  if (drawer) {
+    await open.click();
+    await expect(open).toHaveAttribute('aria-expanded', 'true');
+  }
+  await fn();
+  if (drawer) {
+    await page.keyboard.press('Escape');
+    await expect(open).toHaveAttribute('aria-expanded', 'false');
+  }
+};
 test('explorer loads the full catalogue', async ({ page }) => {
   await page.goto(E);
   await expect(page.locator('#count')).toHaveText(/^6,952 icons shown/);
 });
 test('explorer visual: duotone collection', async ({ page }) => {
   await page.goto(E);
-  await page.getByRole('radio', { name: 'Premium Duotone' }).click();
+  await filters(page, () => page.getByRole('radio', { name: 'Premium Duotone' }).click());
   await expect(page.locator('#count')).toHaveText(/^5,155/);
   await page.mouse.move(0, 0);
-  await expect(page.locator('#grid')).toHaveScreenshot('duotone-grid.png', { maxDiffPixelRatio: 0.001 });
+  await expect(page.locator('#viewport')).toHaveScreenshot('duotone-grid.png', { maxDiffPixelRatio: 0.001 });
 });
 test('explorer visual: dark background', async ({ page }) => {
   await page.goto(E);
-  await page.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('#count')).toHaveText(/icons shown/);
+  await filters(page, () => page.getByRole('radio', { name: 'Dark' }).click());
   await page.mouse.move(0, 0);
-  await expect(page.locator('#grid')).toHaveScreenshot('dark-grid.png', { maxDiffPixelRatio: 0.001 });
+  await expect(page.locator('#viewport')).toHaveScreenshot('dark-grid.png', { maxDiffPixelRatio: 0.001 });
 });
 test('keyboard: arrows, Enter, Escape', async ({ page }) => {
   await page.goto(E);
