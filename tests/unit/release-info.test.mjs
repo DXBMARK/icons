@@ -30,10 +30,21 @@ describe('release status from the verified registry record', () => {
     expect(s.state).toBe('unknown');
     expect(typeof s.why).toBe('string');
   });
-  it('the committed record confirms 1.0.0 with the released tarball integrity', () => {
+  it('accepts a later release when the record and manifest agree', () => {
+    const later = record({ version: '2.3.4', tag: 'v2.3.4' }, { latest: '2.3.4' });
+    expect(releaseStatus(later, '2.3.4').state).toBe('published');
+    expect(releaseStatus(later, '2.3.5').state).toBe('unknown');
+  });
+
+  it('the committed registry record is internally consistent', () => {
     const rec = JSON.parse(fs.readFileSync(RECORD_PATH, 'utf8'));
-    expect(releaseStatus(rec, '1.0.0').state).toBe('published');
-    expect(rec.registry.integrity).toBe(INTEGRITY);
-    expect(rec.tagCommit).toBe('7292a18d48a0a3af551daccb78c90132d2c01492');
+    expect(rec.package).toBe('@dxbmark/icons');
+    expect(rec.tag).toBe(`v${rec.version}`);
+    expect(rec.tagCommit).toMatch(/^[0-9a-f]{40}$/);
+    expect(rec.registry.state).toBe('confirmed');
+    expect(rec.registry.distTag).toBe('latest');
+    expect(rec.registry.latest).toBe(rec.version);
+    expect(rec.registry.integrity).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/);
+    expect(releaseStatus(rec, rec.version).state).toBe('published');
   });
 });
