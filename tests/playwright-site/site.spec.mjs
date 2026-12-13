@@ -49,14 +49,19 @@ test.describe('landing page', () => {
     for (const f of ['favicon.ico', 'apple-touch-icon.png', 'assets/motion.js', 'assets/motion-LICENSE.md'])
       expect((await request.get(f)).status(), f).toBe(200);
   }); // prettier-ignore
-  test('accessibility (axe, WCAG 2.2 AA tags), light and dark', async ({ page }) => {
-    for (const theme of ['light', 'dark']) {
+  // One test per theme: each gets its own browser context and page from the fixture, one theme
+  // initialisation and one complete scan. Scanning both themes on one page registered two init
+  // scripts and ran the second scan on a reused page; that second scan is where Firefox crashed
+  // (runs 49041532816 and 49074685931).
+  for (const theme of ['light', 'dark']) {
+    test(`accessibility (axe, WCAG 2.2 AA tags), ${theme}`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
       await home(page);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       expect(r.violations, theme).toEqual([]);
-    }
-  });
+    });
+  }
   test('visual', async ({ page }) => {
     await home(page);
     await expect(page).toHaveScreenshot('landing.png', { fullPage: true });
