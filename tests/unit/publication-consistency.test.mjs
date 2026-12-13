@@ -42,11 +42,8 @@ describe('publication consistency of current documents', () => {
   it.each(['README.md', 'package/README.md'])('%s shows the live npm badge, linked to the npm page', (file) => {
     const text = read(file);
     expect(text).toContain(LIVE_BADGE);
-    expect(text).toMatch(
-      new RegExp(
-        `<a href="${NPM_PAGE}"><img alt="npm version" src="https://img\\.shields\\.io/npm/v/@dxbmark/icons\\?`,
-      ),
-    );
+    // Plain substring check: the link and the badge must appear exactly as written, with no pattern matching.
+    expect(text).toContain(`<a href="${NPM_PAGE}"><img alt="npm version" src="${LIVE_BADGE}`);
   });
 
   it.each(['README.md', 'package/README.md', 'SUPPORT.md'])(
