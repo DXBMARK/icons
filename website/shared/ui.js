@@ -118,7 +118,18 @@ export function initTooltips(root = document) {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !tip.hidden) hideTip(true);
     });
-    window.addEventListener('scroll', () => tipOwner && hideTip(true), { passive: true, capture: true });
+    // Any scroll (the page or a scrolling row of tabs, which WebKit scrolls when a tab takes focus) moves the
+    // tooltip with its control, and hides it once the control has left the screen.
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!tipOwner) return;
+        const r = tipOwner.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight || r.width === 0) hideTip(true);
+        else place(tipOwner);
+      },
+      { passive: true, capture: true },
+    );
   }
   for (const el of root.querySelectorAll('[data-tip]')) {
     if (el.dataset.tipBound) continue;
