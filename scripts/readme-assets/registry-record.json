@@ -1,0 +1,15 @@
+{
+  "package": "@dxbmark/icons",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "tagCommit": "7292a18d48a0a3af551daccb78c90132d2c01492",
+  "registry": {
+    "state": "confirmed",
+    "why": "@dxbmark/icons@1.0.0 is published under latest with the tested integrity",
+    "distTag": "latest",
+    "latest": "1.0.0",
+    "integrity": "sha512-MX7gepejPBKCiZXgOp1DUT4Cv1pjGYuoQ2SDvCEGIhnOVZ1l1DKIvingAxzQF8ZKv02nXWVvXYf8KfFYEg0RoA==",
+    "publishedAt": "2026-12-12T11:17:21.374Z"
+  },
+  "checkedAt": "2026-12-13T09:37:41.254Z"
+}

@@ -146,10 +146,5 @@
     "A native Angular component.",
     "React Native tested on iOS and Android devices.",
     "Documentation site at icons.dxbmark.com."
-  ],
-  "npm": {
-    "published": true,
-    "distTag": "latest",
-    "_note": "1.0.0 was published to npm on 12 December 2026 (latest). The README shows the live npm badge."
-  }
+  ]
 }
