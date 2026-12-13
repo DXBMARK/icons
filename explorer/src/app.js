@@ -1,5 +1,25 @@
 /* DXBMARK Icon Explorer. Renders with the package's own core renderer (render.js), from local catalogue.json. */
 import { toSvg, variantsOf } from './render.js';
+// Page theme, shared with the landing page through localStorage 'dx-theme'. Light unless dark was chosen.
+{
+  const b = document.getElementById('theme');
+  const sync = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    b.setAttribute('aria-pressed', String(dark));
+    b.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  };
+  b?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('dx-theme', next);
+    } catch {
+      /* storage unavailable */
+    }
+    sync();
+  });
+  if (b) sync();
+}
 {
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
@@ -153,6 +173,7 @@ import { toSvg, variantsOf } from './render.js';
       (S.coll === 'duotone' ? '. Brand marks are not recoloured, so they are not in this collection.' : '');
     layout();
     $('viewport').scrollTop = 0;
+    $('viewport').dataset.query = q;
     render();
   }
   let cols = 1,
@@ -492,9 +513,12 @@ import { toSvg, variantsOf } from './render.js';
         render();
       };
     let t;
+    // Observable search state: data-pending while the debounced query waits, data-query once it is applied.
     $('q').oninput = (e) => {
       clearTimeout(t);
+      $('viewport').dataset.pending = 'true';
       t = setTimeout(() => {
+        delete $('viewport').dataset.pending;
         S.q = e.target.value;
         filter();
       }, 120);

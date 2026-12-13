@@ -5,7 +5,8 @@
    TYPE   Inter 800 display + Inter text (approved project font)
    LAYOUT navy title band, a tools strip, then the full-width virtualised grid; details open as a side sheet (bottom sheet on phones) */
 :root {
-  color-scheme: light dark;
+  /* Light by default, whatever the system setting; dark only when chosen (data-theme, shared with the landing page). */
+  color-scheme: light;
   --navy: #0a1f46;
   --orange: #f97e1b;
   --bg: light-dark(#ffffff, #081733);
@@ -58,8 +59,9 @@ code {
   overflow-wrap: anywhere;
 }
 .top {
-  background: var(--navy);
-  color: #fff;
+  background: var(--panel);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   gap: 12px 28px;
@@ -86,21 +88,21 @@ h1 {
 }
 .top p {
   margin: 4px 0 0;
-  color: #c7d2e6;
+  color: var(--mut);
   font-size: 14px;
 }
 .top code {
-  color: #fff;
+  color: var(--ink);
 }
 .facts {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
   font-size: 14px;
-  color: #c7d2e6;
+  color: var(--mut);
 }
 .facts b {
-  color: #fff;
+  color: var(--ink);
   font-size: 18px;
   font-weight: 800;
   margin-right: 4px;
@@ -283,6 +285,13 @@ select:focus-visible,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* "Light" background means a white tile on either page theme, so navy icons stay visible in dark mode. */
+:root[data-theme='dark'] .cell:not(.darkbg) {
+  --cellbg: #ffffff;
+}
+:root[data-theme='dark'] .cell:not(.darkbg) span {
+  color: #4b5b76;
+}
 .cell.darkbg {
   --cellbg: #0a1f46;
 }
@@ -446,4 +455,89 @@ select:focus-visible,
       opacity: 0;
     }
   }
+}
+
+/* Site header shared with the landing page (approved INDEX design). */
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  z-index: 20;
+  background: var(--orange);
+  color: var(--navy);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.skip:focus {
+  left: 8px;
+}
+.site {
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  padding: 14px max(4vw, 16px);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 700;
+  margin-right: auto;
+}
+.logo img {
+  width: 130px;
+  height: auto;
+}
+.logo span {
+  font-size: 15px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.logo .darklogo,
+.when-dark {
+  display: none;
+}
+:root[data-theme='dark'] .logo .darklogo,
+:root[data-theme='dark'] .when-dark {
+  display: inline-flex;
+}
+:root[data-theme='dark'] .logo .lightlogo,
+:root[data-theme='dark'] .when-light {
+  display: none;
+}
+.sitenav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 14px;
+}
+.sitenav a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.sitenav a:hover {
+  text-decoration: underline;
+}
+.themebtn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.site a:focus-visible,
+.themebtn:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
 }

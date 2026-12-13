@@ -45,6 +45,8 @@ jobs:
       code: ${{ steps.plan.outputs.code }}
       full: ${{ steps.plan.outputs.full }}
       nodes: ${{ steps.plan.outputs.nodes }}
+      baselines: ${{ steps.plan.outputs.baselines }}
+      workflows: ${{ steps.plan.outputs.workflows }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,8 +71,21 @@ jobs:
             other=$(git diff --name-only "$base" HEAD | grep -vE '^(docs/|\.github/(ISSUE_TEMPLATE|assets)/|\.github/PULL_REQUEST_TEMPLATE\.md$|[^/]+\.md$|LICENSE$)' || true)
             [ -z "$other" ] && code=false
           fi
+          # Pull requests that touch production-sensitive paths run the full matrix themselves, so the required
+          # "CI result" check of the exact head commit is the full validation. A new push starts a new run.
+          baselines=false; workflows=false
+          if [ "$EVENT" = pull_request ]; then
+            if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+              changed=$(git diff --name-only "$base" HEAD)
+              if echo "$changed" | grep -qE '^(scripts/|src/|package/|explorer/|website/|storybook/|tests/|sources/|\.github/workflows/|package(-lock)?\.json$)'; then full=true; fi
+              if echo "$changed" | grep -qE '^tests/(playwright/snapshots|visual/baseline)/'; then baselines=true; fi
+              if echo "$changed" | grep -qE '^\.github/workflows/'; then workflows=true; fi
+            else
+              full=true # base not resolvable: fail safe to the full matrix
+            fi
+          fi
           if [ "$full" = true ]; then nodes='["22","24","26"]'; else nodes='["24"]'; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "nodes=$nodes" >> "$GITHUB_OUTPUT"
+          { echo "code=$code"; echo "full=$full"; echo "nodes=$nodes"; echo "baselines=$baselines"; echo "workflows=$workflows"; } >> "$GITHUB_OUTPUT"
           echo "Event $EVENT, ref $REF: code changed=$code, full validation=$full, Node $nodes" >> "$GITHUB_STEP_SUMMARY"
 
   docs:
@@ -135,7 +150,7 @@ jobs:
     timeout-minutes: 40
     # Pinned Playwright image: same browsers, fonts and OS for every run, so screenshots are comparable.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
       # Firefox refuses to start when HOME belongs to another user inside the container.
       HOME: /root
@@ -248,6 +263,31 @@ jobs:
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          EVENT: ${{ github.event_name }}
+          FULL: ${{ needs.plan.outputs.full }}
+          CODE: ${{ needs.plan.outputs.code }}
+          VERIFY: ${{ needs.verify.result }}
+          BROWSER: ${{ needs.browser.result }}
+          FRAMEWORKS: ${{ needs.frameworks.result }}
+          BASELINES: ${{ needs.plan.outputs.baselines }}
+          WORKFLOWS: ${{ needs.plan.outputs.workflows }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           echo "Job results: $RESULTS"
           case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
+          # A planned full validation counts only when the browser and framework jobs ran and passed.
+          if [ "$FULL" = true ]; then
+            test "$BROWSER" = success || { echo "Full validation was planned but browser tests are '$BROWSER'"; exit 1; }
+            test "$FRAMEWORKS" = success || { echo "Full validation was planned but framework builds are '$FRAMEWORKS'"; exit 1; }
+          fi
+          if [ "$CODE" = true ]; then test "$VERIFY" = success || { echo "verify is '$VERIFY'"; exit 1; }; fi
+          echo "Full validation: $FULL (event $EVENT)" >> "$GITHUB_STEP_SUMMARY"
+          # Screenshot baselines and workflow files change only after an owner review, recorded as a label
+          # (adding labels needs triage rights on the repository). Labels are read from the push that started
+          # this run, so add them before pushing: adding a label later starts no second full run.
+          if [ "$EVENT" = pull_request ] && [ "$BASELINES" = true ]; then
+            echo "$LABELS" | grep -q '"baselines-reviewed"' || { echo "Screenshot baselines changed: review old/new/diff, then add the label baselines-reviewed"; exit 1; }
+          fi
+          if [ "$EVENT" = pull_request ] && [ "$WORKFLOWS" = true ]; then
+            echo "$LABELS" | grep -q '"workflow-reviewed"' || { echo "Workflow files changed: review the diff, then add the label workflow-reviewed"; exit 1; }
+          fi

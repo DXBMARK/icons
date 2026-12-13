@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,47 +21,54 @@
         src: url('fonts/inter-latin-wght-normal.woff2') format('woff2');
       }
     </style>
+    <!-- canonical -->
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <script>
+      try {
+        if (localStorage.getItem('dx-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    </script>
     <link rel="stylesheet" href="style.css" />
     <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="modulepreload" href="render.js" />
     <link rel="preload" href="catalogue.json" as="fetch" crossorigin />
   </head>
   <body>
-    <header class="band top">
+    <a class="skip" href="#q">Skip to search</a>
+    <header class="site">
+      <a class="logo" href="../"
+        ><img
+          class="lightlogo"
+          src="../assets/dxbmark-horizontal-light.webp"
+          width="480"
+          height="114"
+          alt="DXBMARK"
+        /><img
+          class="darklogo"
+          src="../assets/dxbmark-horizontal-dark.webp"
+          width="480"
+          height="114"
+          alt="DXBMARK"
+        /><span>Icons</span></a
+      >
+      <nav class="sitenav" aria-label="Main navigation">
+        <a href="../#collections">Collections</a><a href="../#studio">Icon library</a><a href="../#developers">Docs</a
+        ><a href="https://github.com/DXBMARK/icons">GitHub</a>
+      </nav>
+      <button type="button" class="themebtn" id="theme" aria-pressed="false" aria-label="Switch to dark theme">
+        <span class="when-light" data-build-icon="moon"></span><span class="when-dark" data-build-icon="sun"></span>
+      </button>
+    </header>
+    <section class="band top" aria-label="Explorer overview">
       <div class="brand">
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="mark">
-          <path
-            d="M5 12l-2 0l9 -9l9 9l-2 0"
-            fill="none"
-            stroke="#fff"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"
-            fill="none"
-            stroke="#F97E1B"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <path
-            d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"
-            fill="none"
-            stroke="#fff"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
         <div>
           <h1>DXBMARK Icon Explorer</h1>
           <p id="sub">Every icon in <code>@dxbmark/icons</code>, from local data.</p>
         </div>
       </div>
       <div class="facts" id="facts" aria-live="polite"></div>
-    </header>
+    </section>
     <div class="band tools" role="search">
       <label class="q"
         ><span class="vh">Search icons</span

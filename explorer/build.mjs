@@ -1,6 +1,7 @@
 // Builds the DXBMARK Icon Explorer from the generated package (local data only). node explorer/build.mjs <outDir>
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { replaceOnce } from '../scripts/lib/encoding.mjs';
+import { canonicalFrom } from '../scripts/lib/site-url.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -43,6 +44,8 @@ const catalogue = {
   ]),
   core: meta.dxbmark.map((c) => [c.component, c.label, c.category, c.source.slice(7), [c.roles.a, c.roles.f], c.id]),
   lucide: luc,
+  // Old upstream names that still resolve to an icon (alias -> component), so search finds them too.
+  aliases: meta.aliases,
 };
 fs.writeFileSync(path.join(OUTDIR, 'catalogue.json'), JSON.stringify(catalogue));
 for (const f of ['app.js', 'style.css']) fs.copyFileSync(path.join(ROOT, 'explorer/src', f), path.join(OUTDIR, f));
@@ -154,6 +157,20 @@ put(
   `<div id="grid" class="pre" role="grid" aria-label="Icons" aria-rowcount="0" aria-hidden="true">${cells}</div>`,
   'explorer first screen',
 );
+// Canonical address (always https) and the theme switch icons, drawn by the package renderer.
+const canonical = canonicalFrom(process.env.SITE_ORIGIN, process.env.SITE_BASE_PATH) + 'explorer/';
+put('<!-- canonical -->', `<link rel="canonical" href="${esc(canonical)}" />`, 'explorer canonical');
+for (const [name, file] of [
+  ['moon', 'iconMoon.js'],
+  ['sun', 'iconSun.js'],
+]) {
+  const icon = (await import(pathToFileURL(path.join(DIST, 'esm/data', file)).href)).default;
+  put(
+    `data-build-icon="${name}"></span>`,
+    `aria-hidden="true">${toSvg(icon, { size: 18, quiet: true })}</span>`,
+    'explorer ' + name,
+  );
+}
 fs.writeFileSync(path.join(OUTDIR, 'index.html'), html);
 fs.copyFileSync(path.join(DIST, 'esm/core/render.js'), path.join(OUTDIR, 'render.js'));
 // Self-hosted Inter (OFL-1.1): no request to a third-party font service. The licence travels with the font file.

@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0 (stable, not yet published)
+## 1.0.0 (12 December 2026, stable)
 
-First stable release. The icon catalogue, component names and public API are the same as in `1.0.0-rc.2`. It is not tagged, staged or published yet. It will be staged on npm by the owner from the CI-tested tarball and becomes installable only after approval with 2FA. The full browser, visual and accessibility validation has run on the release candidate code, not yet on 1.0.0; it runs on the `v1.0.0` tag first.
+First stable release, tagged `v1.0.0` and published to npm under the `latest` dist-tag on 12 December 2026. The icon catalogue, component names and public API are the same as in `1.0.0-rc.2`. This file records changes, not publication status: the npm badge in the README reads the registry directly.
 
 - Package: the `private` flag is removed and the version is `1.0.0`. Nothing else in the package changes since `1.0.0-rc.2`.
 - Licence: the Icon Explorer states the final MIT wording, the same as LICENSE: DXBMARK library code, DXBMARK Core artwork and Premium Duotone colour roles are MIT, Copyright (c) 2026 DXBMARK LLC. Tabler icon geometry stays under its MIT licence, Copyright (c) 2020-2026 Paweł Kuna. The DXBMARK name, company logo and Brand Book are not covered.
