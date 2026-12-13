@@ -49,7 +49,8 @@ const attempt = (check, fn) => {
 };
 
 // ---- consumer project
-const dep = spec.endsWith('.tgz') ? (pm === 'yarn-pnp' ? `file:${spec}` : spec) : spec;
+// Yarn 4 needs the package name in front of a file: range; the other managers take the bare path.
+const dep = spec.endsWith('.tgz') ? (pm === 'yarn-pnp' ? `@dxbmark/icons@file:${spec}` : spec) : spec;
 fs.writeFileSync(
   path.join(dir, 'package.json'),
   JSON.stringify({ name: 'dxi-consumer', private: true, version: '0.0.0', type: 'module' }, null, 2),
