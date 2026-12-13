@@ -10,13 +10,13 @@ test('explorer visual: duotone collection', async ({ page }) => {
   await page.getByRole('radio', { name: 'Premium Duotone' }).click();
   await expect(page.locator('#count')).toHaveText(/^5,155/);
   await page.mouse.move(0, 0);
-  await expect(page.locator('#grid')).toHaveScreenshot('duotone-grid.png', { maxDiffPixelRatio: 0.001 });
+  await expect(page.locator('#viewport')).toHaveScreenshot('duotone-grid.png', { maxDiffPixelRatio: 0.001 });
 });
 test('explorer visual: dark background', async ({ page }) => {
   await page.goto(E);
   await page.getByRole('radio', { name: 'Dark' }).click();
   await page.mouse.move(0, 0);
-  await expect(page.locator('#grid')).toHaveScreenshot('dark-grid.png', { maxDiffPixelRatio: 0.001 });
+  await expect(page.locator('#viewport')).toHaveScreenshot('dark-grid.png', { maxDiffPixelRatio: 0.001 });
 });
 test('keyboard: arrows, Enter, Escape', async ({ page }) => {
   await page.goto(E);
