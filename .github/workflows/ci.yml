@@ -16,7 +16,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   workflow_dispatch:
@@ -283,7 +283,8 @@ jobs:
           if [ "$CODE" = true ]; then test "$VERIFY" = success || { echo "verify is '$VERIFY'"; exit 1; }; fi
           echo "Full validation: $FULL (event $EVENT)" >> "$GITHUB_STEP_SUMMARY"
           # Screenshot baselines and workflow files change only after an owner review, recorded as a label
-          # (adding labels needs triage rights on the repository).
+          # (adding labels needs triage rights on the repository). Labels are read from the push that started
+          # this run, so add them before pushing: adding a label later starts no second full run.
           if [ "$EVENT" = pull_request ] && [ "$BASELINES" = true ]; then
             echo "$LABELS" | grep -q '"baselines-reviewed"' || { echo "Screenshot baselines changed: review old/new/diff, then add the label baselines-reviewed"; exit 1; }
           fi
