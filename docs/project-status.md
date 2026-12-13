@@ -10,7 +10,7 @@ Classifications: IMPLEMENTED AND VERIFIED, IMPLEMENTED (TESTING PENDING), PARTIA
 | --- | --- | --- | --- |
 | 01 | Only support@dxbmark.com and info@dxbmark.com in package files, Explorer, Storybook, landing page | IMPLEMENTED AND VERIFIED | `package/package.json` (`bugs.email`, `author`), `package/README.md` Support, Explorer footer, Storybook Guides/Support, landing page footer. No other address in the workspace (`grep`) |
 | 01 | Email delivery to those addresses | NOT STARTED | Not tested, so not claimed |
-| 03 | Pinned browser-test dependencies in package.json and lockfile | IMPLEMENTED AND VERIFIED | `@playwright/test` 1.65.2, `@axe-core/playwright` 4.14.1, `scripts/serve.mjs` (no dependencies) |
+| 03 | Pinned browser-test dependencies in package.json and lockfile | IMPLEMENTED AND VERIFIED | `@playwright/test` 1.66.0, `@axe-core/playwright` 4.14.1, `scripts/serve.mjs` (no dependencies) |
 | 03 | Playwright visual baselines and browser runs | IMPLEMENTED (TESTING PENDING) | `tests/playwright/site.spec.mjs` (75 tests across 5 projects). Browsers are blocked here. Procedure: `docs/browser-testing-procedure.md` |
 | 03 | Renderer: `"1em"` with `absoluteStrokeWidth` | IMPLEMENTED AND VERIFIED | `tests/unit/render.test.mjs`, Nuxt and Astro build outputs |
 | 03 | Renderer: numeric, CSS, zero, invalid, negative, large and fractional values, colours, accessibility | IMPLEMENTED AND VERIFIED | same file, 36 unit tests |

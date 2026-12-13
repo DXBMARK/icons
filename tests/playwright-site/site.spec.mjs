@@ -50,9 +50,10 @@ test.describe('landing page', () => {
       expect((await request.get(f)).status(), f).toBe(200);
   }); // prettier-ignore
   // One test per theme: each gets its own browser context and page from the fixture, one theme
-  // initialisation and one complete scan. Scanning both themes on one page registered two init
-  // scripts and ran the second scan on a reused page; that second scan is where Firefox crashed
-  // (runs 49041532816 and 49074685931).
+  // initialisation and one complete scan. The Firefox crash seen in December 2026 was not caused by this
+  // page: Playwright 1.65 with Firefox 159 crashed the content process (signal 11) when an aria-labelledby
+  // property was read from two script worlds (microsoft/playwright#43967, Mozilla bug 2090055).
+  // Playwright 1.66.0 (Firefox 162) does not crash; evidence in the release kit, firefox-recovery-evidence.
   for (const theme of ['light', 'dark']) {
     test(`accessibility (axe, WCAG 2.2 AA tags), ${theme}`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
