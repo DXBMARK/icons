@@ -45,41 +45,41 @@ jobs:
           path: site
           retention-days: 7
 
-  native:
-    name: "Native runner, Playwright ${{ matrix.playwright }}"
+  candidate:
+    name: "Candidate: Playwright 1.66.0 container, CI browser suite + focused Firefox"
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        playwright: ["1.65.2", "1.64.1", "1.66.0"]
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
-      DIAG_ENV: native-playwright-${{ matrix.playwright }}
-      WORKERS: "1"
-      PW_VERSION: ${{ matrix.playwright }}
+      HOME: /root
+      PW_VERSION: "1.66.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
       - run: npm ci --ignore-scripts
-      - name: Use the Playwright version under test (diagnostic only, lockfile unchanged)
-        if: matrix.playwright != '1.65.2'
-        run: npm install --no-save --ignore-scripts "@playwright/test@${PW_VERSION}"
-      - run: npx playwright --version && npx playwright install --with-deps firefox
+      - run: npx playwright --version
+      - run: npm run build
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: diag-site
           path: site
-      - name: Diagnostics
-        run: bash tests/firefox-diag/run.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - run: node explorer/build.mjs explorer-out
+      - run: cd storybook && npm ci --ignore-scripts && npx storybook build -o ../storybook-static --quiet
+      - name: Repository visual suite against the committed baselines (no updates)
+        run: npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none 2>&1 | tee repo.log | grep -E "passed|failed|flaky|✘|Error:" | tail -40
+      - name: Site suite as CI runs it (all five projects, 2 workers)
         if: always()
-        with:
-          name: diag-native-playwright-${{ matrix.playwright }}
-          path: diag-out
-          retention-days: 14
+        run: npx playwright test -c tests/playwright-site/playwright.config.mjs --grep-invert "visual|every story renders|diag2|reduce:|recovery:|v4 " 2>&1 | tee site.log | grep -E "passed|failed|flaky|skipped|✘" | tail -40
+      - name: Focused Firefox accessibility, 5 consecutive runs per theme and Explorer, 1 worker, no retries
+        if: always()
+        run: npx playwright test -c tests/playwright-site/playwright.config.mjs --project=firefox --workers=1 --retries=0 --repeat-each=5 site.spec.mjs --grep "accessibility" 2>&1 | tee focused.log | grep -E "✓|✘|passed|failed|flaky" | sed -E 's/^ +//'
+      - name: Result
+        if: always()
+        run: |
+          set +e; fail=0
+          for f in repo site focused; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
+          grep -rh "exited on signal" ~/.cache 2>/dev/null | head -3
+          exit $fail

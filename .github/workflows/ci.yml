@@ -135,7 +135,7 @@ jobs:
     timeout-minutes: 40
     # Pinned Playwright image: same browsers, fonts and OS for every run, so screenshots are comparable.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
       # Firefox refuses to start when HOME belongs to another user inside the container.
       HOME: /root
