@@ -372,6 +372,31 @@ test.describe('icon explorer', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
     expect(await page.evaluate(() => document.activeElement.getAttribute('aria-label'))).toBe(label);
   });
+  test('long names: truncated in the grid, read in full by screen readers, the tooltip and the inspector', async ({
+    page,
+  }) => {
+    await ready(page);
+    const name = [...meta.icons.map((i) => i.name)].sort((a, b) => b.length - a.length)[0];
+    await search(page, name);
+    const cell = page.locator('.cell', { has: page.locator('.nm', { hasText: new RegExp(`^${name}$`) }) }).first();
+    await expect(cell).toBeVisible();
+    // The visible label is cut with an ellipsis…
+    const nm = cell.locator('.nm');
+    expect(await nm.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    // …but the accessible name, the keyboard tooltip and the inspector all carry the whole name.
+    await expect(cell).toHaveAttribute('aria-label', new RegExp(`^${name}\\b`));
+    await page.getByLabel('Search icons').focus();
+    for (let i = 0; i < 12 && !(await cell.evaluate((e) => e === document.activeElement)); i++)
+      await page.keyboard.press('Tab');
+    await expect(cell).toBeFocused();
+    const tip = page.locator('#dx-tip');
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(name);
+    expect(await tip.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#dname')).toHaveText(name);
+    expect(await page.locator('#dname').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  });
   test('search: rapid typing, repeated and cleared queries, keyboard selection and no results', async ({ page }) => {
     await ready(page);
     const box = page.getByLabel('Search icons');
