@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (14 December 2026, patch)
+
+Publication consistency release. The icon catalogue, component names, exports, geometry, types and public API are the same as in `1.0.0`, and the package still has no runtime dependencies.
+
+- Package page on npm: the README inside the package shows the live npm version badge, which reads the registry, instead of the fixed "1.0.0 (not on npm)" badge that was written before the first publication. Documentation links point to the official site, https://icons.dxbmark.com/.
+- Package metadata: `homepage` is https://icons.dxbmark.com/. `repository` and `bugs` are unchanged.
+- Release process: this is the first version published from GitHub Actions through npm Trusted Publishing (OIDC), with a provenance statement. No long-lived npm token is used.
+- Checks: new unit tests fail if a README carries a fixed version or a publication-status badge, if the homepage is not the official site, if the versions in the manifests, lockfile and provenance file disagree, or if the package gains a runtime dependency.
+
 ## 1.0.0 (12 December 2026, stable)
 
 First stable release, tagged `v1.0.0` and published to npm under the `latest` dist-tag on 12 December 2026. The icon catalogue, component names and public API are the same as in `1.0.0-rc.2`. This file records changes, not publication status: the npm badge in the README reads the registry directly.

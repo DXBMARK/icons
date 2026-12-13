@@ -2,12 +2,12 @@
 
 This roadmap shows direction, not promised dates. DXBMARK maintains the project with a small team and plans work as capacity allows.
 
-## Now: 1.0.0
+## Now: 1.0.x
 
 - `1.0.0`: the first stable release, with the release candidate's renderer fixes, input checks, reproducible tarball and two-tier CI, as described in the [changelog](./CHANGELOG.md).
+- `1.0.1`: publication consistency. The package README shows the live npm badge and the official site, and the package is published from GitHub Actions through npm Trusted Publishing with provenance.
 - Browser, visual and accessibility tests in Chromium, Firefox and WebKit in GitHub Actions on every release tag, with reviewed screenshot baselines.
-- First stable release on npm through staged publishing, approved by the owner with 2FA. Later releases from GitHub Actions carry provenance.
-- Documentation site and Icon Explorer on GitHub Pages.
+- Documentation site and Icon Explorer at https://icons.dxbmark.com/.
 
 ## Next
 
