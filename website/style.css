@@ -1799,3 +1799,103 @@ html[data-theme='dark'] .when-dark {
     white-space: nowrap;
   }
 }
+
+/* Developer Reference contents: the current section, the phone toggle and section offsets. */
+.ref-side {
+  min-width: 0;
+  position: sticky;
+  top: 84px;
+}
+.ref-toc {
+  position: static;
+}
+.ref-toc a {
+  border-left: 2px solid transparent;
+  margin-left: -13px;
+  padding-left: 11px;
+}
+.ref-toc a[aria-current] {
+  color: var(--ink);
+  font-weight: 650;
+  border-left-color: var(--accent);
+}
+.ref-toc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-weight: 650;
+  text-align: left;
+}
+.ref-toc-toggle[hidden] {
+  display: none;
+}
+.ref-toc-current {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 45%;
+}
+.ref-toc-chevron {
+  display: grid;
+  transition: transform 0.15s;
+}
+.ref-toc-toggle[aria-expanded='true'] .ref-toc-chevron {
+  transform: rotate(180deg);
+}
+@media (max-width: 1050px) {
+  .ref-side {
+    position: static;
+  }
+  .ref-toc a {
+    margin-left: 0;
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
+  }
+  .ref-toc a[aria-current] {
+    border-color: var(--accent);
+    background: var(--active);
+  }
+}
+@media (max-width: 780px) {
+  .ref-block {
+    scroll-margin-top: 16px;
+  }
+}
+@media (max-width: 720px) {
+  .ref-toc {
+    margin-top: 8px;
+    display: grid;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .ref-toc[data-collapsed] {
+    display: none;
+  }
+  .ref-toc a,
+  .ref-toc a[aria-current] {
+    border: 0;
+    border-left: 2px solid transparent;
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .ref-toc a[aria-current] {
+    border-left-color: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ref-toc-chevron {
+    transition: none;
+  }
+}

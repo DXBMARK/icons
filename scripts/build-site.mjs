@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { toSvg, DXBMARK_NAVY, DXBMARK_ORANGE } from '../package/dist/esm/core/render.js';
 import { canonicalFrom } from './lib/site-url.mjs';
+import { versionSite } from './lib/asset-version.mjs';
 import { releaseStatus, readRecord, buildCommit } from './lib/release-info.mjs';
 import { faqToHtml, faqToJsonLd, jsonForScript } from './lib/structured-data.mjs';
 import { FAQ } from '../website/faq.mjs';
@@ -364,6 +365,19 @@ fs.writeFileSync(
   path.join(OUT, 'robots.txt'),
   `User-agent: *\nAllow: /\nDisallow: /storybook/iframe.html\nSitemap: ${canonical}sitemap.xml\n`,
 );
+// Last step: every stylesheet, script and data reference carries the asset set's version (see asset-version.mjs),
+// so a browser never combines this deploy's pages with the previous deploy's cached files.
+const versioned = versionSite(OUT);
+check(
+  versioned.changed['index.html'] && versioned.changed['explorer/index.html'],
+  'asset versioning found no references',
+);
+const identity = JSON.parse(fs.readFileSync(path.join(OUT, 'build.json'), 'utf8'));
+fs.writeFileSync(
+  path.join(OUT, 'build.json'),
+  JSON.stringify({ ...identity, assetVersion: versioned.version }, null, 2) + '\n',
+);
+console.log('asset version', versioned.version, JSON.stringify(versioned.changed));
 console.log(
   'landing page ->',
   path.join(OUT, 'index.html'),

@@ -252,7 +252,8 @@ test.describe('landing page', () => {
   });
   test('loading: first screen is drawn at build time and inert, failure offers a retry', async ({ page }) => {
     let fail = true;
-    await page.route('**/explorer/catalogue.json', (r) => (fail ? r.abort() : r.continue()));
+    // The page asks for catalogue.json?v=<asset version>, so the route matches the path with or without a query.
+    await page.route(/\/explorer\/catalogue\.json(\?|$)/, (r) => (fail ? r.abort() : r.continue()));
     await page.goto('./');
     await expect(page.locator('#icon-grid .icon-tile')).toHaveCount(36);
     await expect(page.locator('#copy-svg')).toBeDisabled();
@@ -313,6 +314,254 @@ test.describe('landing page', () => {
       }
     }
   });
+});
+
+// ---- Production frontend regression of 13 Dec 2026 (kit file 64). After a deploy, returning visitors got the new
+// page with the previous deploy's stylesheets and scripts from their browser cache: the Developer Reference lost
+// its layout and the old scripts stopped at elements that no longer exist. These tests run on the exact output of
+// the Pages build (npm run build:site), served the way Pages serves it.
+test.describe('production build', () => {
+  const home = async (page) => {
+    await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  };
+  const LOCAL = /\.(css|js|json)$/;
+  const TYPES = { css: /^text\/css/, js: /javascript/, json: /^application\/json/ };
+  const own = (page, url) => new URL(url).host === new URL(page.url()).host;
+  test("assets: every stylesheet, script and data file carries this build's version and loads with its type, fresh and after a reload", async ({ page, request }) => {
+    const { commit, assetVersion } = await (await request.get('build.json')).json();
+    expect(commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(assetVersion).toMatch(/^[0-9a-f]{12}$/);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
+    // A request cut short because the next page was opened is not a failure of the site.
+    page.on('requestfailed', (r) => own(page, r.url()) && !/ABORTED/.test(r.failure()?.errorText || '') && errors.push(`failed: ${r.url()}`));
+    const loaded = [];
+    page.on('response', (r) => {
+      const u = new URL(r.url());
+      if (page.url() && own(page, r.url()) && LOCAL.test(u.pathname)) loaded.push({ u, status: r.status(), type: r.headers()['content-type'] || '' });
+    });
+    for (const [path, ready] of [['./', () => expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 })], ['explorer/', () => expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`))]]) {
+      for (const visit of ['fresh', 'reloaded']) {
+        loaded.length = 0;
+        if (visit === 'fresh') await page.goto(path);
+        else await page.reload();
+        await ready();
+        const refs = await page.evaluate(() =>
+          [...document.querySelectorAll('link[rel="stylesheet"], link[rel="modulepreload"], script[src]')]
+            .map((e) => e.getAttribute('href') || e.getAttribute('src'))
+            .filter((r) => !/^(https?:)?\/\//.test(r)),
+        );
+        expect(refs.length, `${path} ${visit}`).toBeGreaterThan(2);
+        for (const ref of refs) expect(ref, `${path} ${visit}: ${ref}`).toMatch(new RegExp(`\\?v=${assetVersion}$`));
+        // Every stylesheet, module, preload, import and data fetch the page made: this build's version, the right type.
+        expect(loaded.length, `${path} ${visit}`).toBeGreaterThan(2);
+        for (const { u, status, type } of loaded) {
+          expect(u.searchParams.get('v'), `${path} ${visit}: ${u.pathname}`).toBe(assetVersion);
+          expect([200, 304], `${path} ${visit}: ${u.pathname}`).toContain(status);
+          if (status === 200) expect(type, u.pathname).toMatch(TYPES[u.pathname.split('.').pop()]);
+        }
+      }
+    }
+    expect(errors).toEqual([]);
+  }); // prettier-ignore
+  test('a returning visitor never gets an older cached stylesheet or script with the new page', async ({ page }) => {
+    // Answer every unversioned request for a stylesheet, script or data file the way a browser cache holding the
+    // previous deploy would: an outdated stylesheet, and a script that looks for markup the new page no longer has.
+    const stale = [];
+    await page.route('**/*', (route) => {
+      const u = new URL(route.request().url());
+      if (u.hostname !== '127.0.0.1' || !LOCAL.test(u.pathname) || u.searchParams.has('v')) return route.continue();
+      stale.push(u.pathname);
+      const kind = u.pathname.split('.').pop();
+      const body = { css: '/* previous deploy */', js: "document.querySelector('#previous-deploy-only').addEventListener('click', () => {});", json: '[]' }[kind];
+      return route.fulfill({ status: 200, contentType: { css: 'text/css', js: 'text/javascript', json: 'application/json' }[kind], body });
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await home(page);
+    // The scripts run: the package manager switcher works. The stylesheets apply: the contents are laid out.
+    const docs = page.locator('#ref-install [data-pm-switch]');
+    await docs.getByRole('tab', { name: 'pnpm', exact: true }).click();
+    await expect(docs.locator('[data-pm-cmd]')).toHaveText('pnpm add @dxbmark/icons');
+    await expect(page.locator('#ref-toc a')).toHaveCount(9);
+    await expect(page.locator('#ref-toc-toggle')).toHaveCSS('min-height', '44px');
+    await page.goto('explorer/');
+    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
+    expect(stale, 'requests that a browser cache could answer from an older deploy').toEqual([]);
+    expect(errors).toEqual([]);
+  }); // prettier-ignore
+});
+
+test.describe('developer reference', () => {
+  const SECTIONS = [
+    ['Installation', 'ref-install'], ['Framework', 'ref-frameworks'], ['Quick start', 'ref-quick-start'], ['Icon variants', 'ref-variants'],
+    ['Customisation', 'ref-customise'], ['TypeScript', 'ref-typescript'], ['Accessibility', 'ref-accessibility'], ['Imports and tree shaking', 'ref-imports'], ['Complete reference', 'ref-complete'],
+  ]; // prettier-ignore
+  const home = async (page, hash = '') => {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
+  };
+  // Where the sticky section bar ends (0 when it does not stay on screen), and where a section's heading sits.
+  const barBottom = (page) =>
+    page.evaluate(() => {
+      const bar = document.querySelector('.section-nav');
+      return bar && getComputedStyle(bar).position === 'sticky' ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+    });
+  const top = (page, id) => page.locator(`#${id} h3`).evaluate((h) => h.getBoundingClientRect().top);
+  const current = (page) => page.locator('#ref-toc a[aria-current]');
+  // A link lands its section's heading just below the sticky bar (or at the top), and marks that section as current.
+  const lands = async (page, name, id) => {
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(current(page)).toHaveCount(1);
+    await expect(current(page)).toHaveText(name);
+    const bar = await barBottom(page);
+    await expect.poll(() => top(page, id), name).toBeGreaterThanOrEqual(bar - 1);
+    if (id !== 'ref-complete') expect(await top(page, id), name).toBeLessThan(bar + 140);
+    else expect(await top(page, id), name).toBeLessThan(page.viewportSize().height);
+  };
+  const mode = (page) =>
+    page.evaluate(() => ({
+      toggle: !document.querySelector('#ref-toc-toggle').hidden,
+      listShown: getComputedStyle(document.querySelector('#ref-toc')).display !== 'none',
+      sticky: getComputedStyle(document.querySelector('.ref-side')).position === 'sticky',
+      overflow: (() => {
+        const max = document.documentElement.clientWidth;
+        return [...document.querySelectorAll('#developers *')]
+          .filter((e) => !e.closest('pre, .dx-pm-cmd code, .dx-tip') && e.getBoundingClientRect().right > max + 1)
+          .map((e) => e.tagName.toLowerCase() + (e.className ? `.${String(e.className).split(' ')[0]}` : '')).slice(0, 5);
+      })(),
+    })); // prettier-ignore
+
+  test('wide screens: the contents stay beside the sections, every link lands below the bar and marks its section, by mouse and keyboard', async ({ page }) => {
+    test.skip(!desktop(test.info()), 'desktop engines');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await home(page);
+    const links = page.locator('#ref-toc a');
+    expect(await links.allTextContents()).toEqual(SECTIONS.map(([name]) => name));
+    await expect(page.locator('#ref-toc-toggle')).toBeHidden();
+    // One link a line, aligned on the left, in order.
+    const boxes = await links.evaluateAll((ls) => ls.map((l) => l.getBoundingClientRect()).map((r) => ({ x: Math.round(r.left), y: r.top })));
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+    boxes.slice(1).forEach((b, i) => expect(b.y).toBeGreaterThan(boxes[i].y));
+    for (const [i, [name, id]] of SECTIONS.entries()) {
+      if (i % 2) {
+        await links.nth(i).focus();
+        await page.keyboard.press('Enter');
+      } else await links.nth(i).click();
+      await lands(page, name, id);
+      // The contents are still on screen next to the section.
+      const toc = await page.locator('#ref-toc').boundingBox();
+      expect(toc.y, name).toBeGreaterThanOrEqual(0);
+      expect(toc.y + 40, name).toBeLessThan(900);
+    }
+    // Scrolling by hand moves the mark too, and a reload keeps the section the address points to.
+    await page.locator('#ref-typescript h3').evaluate((h) => window.scrollTo(0, window.scrollY + h.getBoundingClientRect().top - 90));
+    await expect(current(page)).toHaveText('TypeScript');
+    await home(page, '#ref-accessibility');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    await lands(page, 'Accessibility', 'ref-accessibility');
+  }); // prettier-ignore
+
+  test('every width and both themes: contents as a column, chips or a Contents button, and nothing past the edge', async ({ page }) => {
+    test.skip(!desktop(test.info()), 'desktop engines set the width; tablet and mobile run on their own devices');
+    for (const theme of ['light', 'dark']) {
+      await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        // A full load each time (an address that differs only in its # would not load the page again).
+        await home(page);
+        await page.locator('#developers').scrollIntoViewIfNeeded();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const m = await mode(page);
+        const want = width <= 720 ? { toggle: true, listShown: false, sticky: false } : width <= 1050 ? { toggle: false, listShown: true, sticky: false } : { toggle: false, listShown: true, sticky: true };
+        expect({ toggle: m.toggle, listShown: m.listShown, sticky: m.sticky }, `${theme} ${width} px`).toEqual(want);
+        expect(m.overflow, `${theme} ${width} px: past the edge`).toEqual([]);
+        // The current section's mark is visible in this theme: a coloured border that differs from the page.
+        await page.locator(width <= 720 ? '#ref-toc-toggle' : '#ref-toc a >> nth=4').click();
+        if (width <= 720) await page.locator('#ref-toc').getByRole('link', { name: 'Customisation' }).click();
+        await expect(current(page)).toHaveText('Customisation');
+        const [on, off] = await page.locator('#ref-toc').evaluate((toc) => [toc.querySelector('a[aria-current]'), toc.querySelector('a:not([aria-current])')].map((a) => getComputedStyle(a).borderLeftColor));
+        expect(on, `${theme} ${width} px: the current section is marked`).not.toBe(off);
+      }
+    }
+  }); // prettier-ignore
+
+  test('tablet: chips that wrap, no sideways scrolling, and each chip takes you to its section', async ({ page }) => {
+    test.skip(test.info().project.name !== 'tablet', 'tablet device');
+    await home(page, '#developers');
+    const m = await mode(page);
+    expect(m).toEqual({ toggle: false, listShown: true, sticky: false, overflow: [] });
+    const rows = await page.locator('#ref-toc a').evaluateAll((ls) => new Set(ls.map((l) => Math.round(l.getBoundingClientRect().top))).size);
+    expect(rows).toBeGreaterThan(1);
+    await page.locator('#ref-toc').getByRole('link', { name: 'Imports and tree shaking' }).click();
+    await lands(page, 'Imports and tree shaking', 'ref-imports');
+  }); // prettier-ignore
+
+  test('phones: a Contents button opens the list, a link closes it and lands on its section, Escape closes it', async ({ page }) => {
+    test.skip(test.info().project.name !== 'mobile', 'mobile device');
+    await home(page, '#developers');
+    const toggle = page.locator('#ref-toc-toggle');
+    const list = page.locator('#ref-toc');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAccessibleName(/^Contents/);
+    await expect(toggle).toHaveAttribute('aria-controls', 'ref-toc');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
+    expect((await toggle.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(list.getByRole('link')).toHaveCount(9);
+    await list.getByRole('link', { name: 'TypeScript' }).click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
+    await lands(page, 'TypeScript', 'ref-typescript');
+    await expect(page.locator('#ref-toc-current')).toHaveText('TypeScript');
+    // Keyboard: open, move into the list, Escape closes it and puts focus back on the button.
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await list.getByRole('link').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    expect((await mode(page)).overflow).toEqual([]);
+  }); // prettier-ignore
+
+  test('framework selection changes the example, its file, language, documentation link and what Copy copies', async ({ page, browserName, context }) => {
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await home(page);
+    const tabs = page.locator('#framework-tabs').getByRole('tab');
+    const seen = [];
+    for (let i = 0; i < (await tabs.count()); i++) {
+      await tabs.nth(i).click();
+      const panel = page.locator(`#${await tabs.nth(i).getAttribute('aria-controls')}`);
+      await expect(panel).toBeVisible();
+      await expect(page.locator('#ref-frameworks [role="tabpanel"]:visible')).toHaveCount(1);
+      const shown = await panel.evaluate((p) => ({
+        name: p.querySelector('[data-code-name]').textContent,
+        file: p.querySelector('[data-code-file]').textContent,
+        lang: p.querySelector('[data-code-lang]').textContent,
+        docs: p.querySelector('.dx-code-foot a').getAttribute('href'),
+        code: p.querySelector(p.querySelector('[data-code-copy]').dataset.copyFrom)?.textContent || '',
+        copyInPanel: !!p.querySelector(p.querySelector('[data-code-copy]').dataset.copyFrom),
+      }));
+      expect(shown.name).toBe(await tabs.nth(i).textContent().then((t) => t.trim()));
+      expect(shown.copyInPanel, shown.name).toBe(true);
+      expect(shown.code.length, shown.name).toBeGreaterThan(20);
+      expect(shown.docs, shown.name).toMatch(/^https:\/\/github\.com\/DXBMARK\/icons/);
+      expect(shown.lang, shown.name).toMatch(/\S/);
+      seen.push(shown);
+    }
+    expect(new Set(seen.map((s) => `${s.file}|${s.code}`)).size).toBe(seen.length);
+    // Copy the selected example (the last one) and check the clipboard holds exactly what is shown.
+    const copy = page.locator('#ref-frameworks [role="tabpanel"]:visible [data-code-copy]');
+    await copy.click();
+    await expect(copy).toHaveText(/Copied|Copy failed/);
+    if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(seen.at(-1).code);
+  }); // prettier-ignore
 });
 
 test.describe('icon explorer', () => {
@@ -482,7 +731,7 @@ test.describe('icon explorer', () => {
   }) => {
     let release;
     const gate = new Promise((r) => (release = r));
-    await page.route('**/catalogue.json', async (route) => {
+    await page.route(/\/catalogue\.json(\?|$)/, async (route) => {
       await gate;
       await route.continue();
     });
@@ -500,7 +749,7 @@ test.describe('icon explorer', () => {
     await expect(page.locator('#grid button.cell').first()).toBeVisible();
   });
   test('loading failure: a clear message, and the build-time icons stay inert', async ({ page }) => {
-    await page.route('**/catalogue.json', (route) => route.abort());
+    await page.route(/\/catalogue\.json(\?|$)/, (route) => route.abort());
     await page.goto('explorer/');
     await expect(page.locator('#count')).toHaveText(/could not be loaded/);
     await expect(page.locator('#count')).not.toHaveAttribute('aria-busy');
