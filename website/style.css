@@ -480,8 +480,13 @@ pre,
   padding: 9px;
 }
 .code-copy code {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-copy span {
+  flex: none;
   white-space: nowrap;
 }
 .warn {
