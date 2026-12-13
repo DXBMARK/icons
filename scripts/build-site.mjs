@@ -9,6 +9,9 @@ import { build as esbuild } from 'esbuild';
 import { toSvg, DXBMARK_NAVY, DXBMARK_ORANGE } from '../package/dist/esm/core/render.js';
 import { canonicalFrom } from './lib/site-url.mjs';
 import { releaseStatus, readRecord, buildCommit } from './lib/release-info.mjs';
+import { faqToHtml, faqToJsonLd, jsonForScript } from './lib/structured-data.mjs';
+import { FAQ } from '../website/faq.mjs';
+import { pngSize } from './lib/png-size.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'site'));
@@ -317,6 +320,8 @@ const values = {
   fwTabs,
   fwPanels,
 };
+// The FAQ is generated from website/faq.mjs, the same source as its structured data below.
+values.faq = faqToHtml(FAQ, values);
 let body = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
 body = body.replace(/\{\{(\w+)\}\}/g, (_, k) => {
   check(k in values, `template value {{${k}}}`);
@@ -329,11 +334,7 @@ check(
 );
 
 const description = `${fmt(c.outline)} outline and ${fmt(c.filled)} filled icons from Tabler, ${fmt(du.eligible)} Premium Duotone styles and ${fmt(c.dxbmarkCore)} DXBMARK Core service icons, in one MIT package for React, Vue, Svelte, Angular and HTML.`;
-const faqs = [...body.matchAll(/<details><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map(([, q, a]) => ({
-  '@type': 'Question',
-  name: q.replace(/<[^>]+>/g, ''),
-  acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') },
-}));
+const faqs = faqToJsonLd(FAQ, values);
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -357,6 +358,13 @@ const ld = [
   },
   { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs },
 ];
+// Social card size comes from the image itself, so the metadata cannot drift from the asset.
+const SOCIAL = path.join(ROOT, '.github/assets/social-preview.png');
+const social = pngSize(fs.readFileSync(SOCIAL));
+check(
+  social.width >= 1200 && social.width === social.height * 2,
+  `social card is 2:1 and at least 1200 px wide (${social.width}x${social.height})`,
+);
 const head = `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DXBMARK Icons: open-source icon library for React, Vue, Svelte and HTML</title>
@@ -374,10 +382,10 @@ const head = `<meta charset="utf-8">
 <meta property="og:site_name" content="DXBMARK Icons">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:image" content="${esc(canonical + 'social-preview.png')}">
-<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:width" content="${social.width}"><meta property="og:image:height" content="${social.height}">
 <meta property="og:image:alt" content="DXBMARK Icons: Technology Outline and Premium Duotone icons in one package">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+<script type="application/ld+json">${jsonForScript(ld)}</script>
 <script>try{if(localStorage.getItem('dx-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="preload" href="explorer/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
@@ -423,7 +431,7 @@ for (const [from, to] of [
   ['dxbmark-horizontal-dark.webp', 'assets/dxbmark-horizontal-dark.webp'],
 ])
   fs.copyFileSync(path.join(SRC, 'brand', from), path.join(OUT, to));
-fs.copyFileSync(path.join(ROOT, '.github/assets/social-preview.png'), path.join(OUT, 'social-preview.png'));
+fs.copyFileSync(SOCIAL, path.join(OUT, 'social-preview.png'));
 // Motion (MIT, motion.dev), bundled from the pinned devDependency. Website only: the npm package is unaffected.
 const motionPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/motion/package.json'), 'utf8'));
 await esbuild({

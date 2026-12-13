@@ -173,6 +173,7 @@ import { toSvg, variantsOf } from './render.js';
       (S.coll === 'duotone' ? '. Brand marks are not recoloured, so they are not in this collection.' : '');
     layout();
     $('viewport').scrollTop = 0;
+    $('viewport').dataset.query = q;
     render();
   }
   let cols = 1,
@@ -512,9 +513,12 @@ import { toSvg, variantsOf } from './render.js';
         render();
       };
     let t;
+    // Observable search state: data-pending while the debounced query waits, data-query once it is applied.
     $('q').oninput = (e) => {
       clearTimeout(t);
+      $('viewport').dataset.pending = 'true';
       t = setTimeout(() => {
+        delete $('viewport').dataset.pending;
         S.q = e.target.value;
         filter();
       }, 120);

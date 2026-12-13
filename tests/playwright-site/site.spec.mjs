@@ -17,6 +17,14 @@ const ready = async (page) => {
   await page.goto('explorer/');
   await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
 };
+// Types a query and waits until the Explorer has applied exactly that query (data-query on the viewport) and no
+// newer one is pending, so assertions never read a grid that the debounced search is about to replace.
+const search = async (page, q) => {
+  await page.getByLabel('Search icons').fill(q);
+  await expect(page.locator('#viewport')).toHaveAttribute('data-query', q.trim().toLowerCase());
+  await expect(page.locator('#viewport')).not.toHaveAttribute('data-pending', 'true');
+};
+const shown = async (page) => Number((await page.locator('#count').textContent()).replace(/[^0-9]/g, ''));
 
 test.describe('landing page', () => {
   const home = async (page) => {
@@ -39,6 +47,20 @@ test.describe('landing page', () => {
     await expect(head.locator('link[rel=canonical]')).toHaveAttribute('href', /^https:\/\//);
     await expect(head.locator('meta[property="og:url"]')).toHaveAttribute('content', /^https:\/\//);
     await expect(head.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https:\/\/.+social-preview\.png$/);
+    // The declared social card size matches the served image (width and height from the PNG header).
+    const png = Buffer.from(await (await request.get('social-preview.png')).body());
+    const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    await expect(head.locator('meta[property="og:image:width"]')).toHaveAttribute('content', String(w));
+    await expect(head.locator('meta[property="og:image:height"]')).toHaveAttribute('content', String(h));
+    await expect(head.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    // Structured data parses, and its FAQ matches the visible questions exactly.
+    const ld = await page.locator('script[type="application/ld+json"]').evaluateAll((els) => els.map((e) => e.textContent));
+    expect(ld).toHaveLength(1);
+    expect(ld[0]).not.toMatch(/<|>/);
+    const faq = JSON.parse(ld[0]).find((x) => x['@type'] === 'FAQPage');
+    expect(faq.mainEntity.map((q) => q.name)).toEqual(await page.locator('.faq-grid details summary').allTextContents());
+    // Only the page's own scripts: the theme bootstrap, the module and the JSON-LD.
+    expect(await page.locator('script').count()).toBe(3);
     await expect(head.locator('meta[name=robots]')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(/design review|not a production/i);
     for (const f of ['sitemap.xml', 'robots.txt']) {
@@ -50,9 +72,10 @@ test.describe('landing page', () => {
       expect((await request.get(f)).status(), f).toBe(200);
   }); // prettier-ignore
   // One test per theme: each gets its own browser context and page from the fixture, one theme
-  // initialisation and one complete scan. Scanning both themes on one page registered two init
-  // scripts and ran the second scan on a reused page; that second scan is where Firefox crashed
-  // (runs 49041532816 and 49074685931).
+  // initialisation and one complete scan. The Firefox crash seen in December 2026 was not caused by this
+  // page: Playwright 1.65 with Firefox 159 crashed the content process (signal 11) when an aria-labelledby
+  // property was read from two script worlds (microsoft/playwright#43967, Mozilla bug 2090055).
+  // Playwright 1.66.0 (Firefox 162) does not crash; evidence in the release kit, firefox-recovery-evidence.
   for (const theme of ['light', 'dark']) {
     test(`accessibility (axe, WCAG 2.2 AA tags), ${theme}`, async ({ page }) => {
       await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
@@ -241,11 +264,9 @@ test.describe('icon explorer', () => {
   });
   test('search by name and by Lucide name', async ({ page }) => {
     await ready(page);
-    await page.getByLabel('Search icons').fill('server');
-    // The search input is debounced (120 ms): wait for the count to change instead of reading it at once.
-    await expect
-      .poll(async () => Number((await page.locator('#count').textContent()).replace(/[^0-9]/g, '')))
-      .toBeLessThan(ALL);
+    // The search input is debounced (120 ms): wait until this query is applied instead of reading at once.
+    await search(page, 'server');
+    expect(await shown(page)).toBeLessThan(ALL);
     await expect(page.locator('.cell').first()).toBeVisible();
     await page.getByRole('radio', { name: 'Lucide names' }).click();
     await page.getByLabel('Search icons').fill('LayoutDashboard');
@@ -281,6 +302,39 @@ test.describe('icon explorer', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
     expect(await page.evaluate(() => document.activeElement.getAttribute('aria-label'))).toBe(label);
   });
+  test('search: rapid typing, repeated and cleared queries, keyboard selection and no results', async ({ page }) => {
+    await ready(page);
+    const box = page.getByLabel('Search icons');
+    // Rapid typing: only the last query is applied, with the same result as typing it once.
+    for (const q of ['h', 'ho', 'hom', 'home']) await box.fill(q);
+    await expect(page.locator('#viewport')).toHaveAttribute('data-query', 'home');
+    await expect(page.locator('#viewport')).not.toHaveAttribute('data-pending', 'true');
+    const home = await shown(page);
+    expect(home).toBeGreaterThan(0);
+    expect(home).toBeLessThan(ALL);
+    // Another query, then the first again: the same result both times.
+    await search(page, 'server');
+    expect(await shown(page)).not.toBe(ALL);
+    await search(page, 'home');
+    expect(await shown(page)).toBe(home);
+    // Keyboard: the first result takes focus, Enter opens exactly that icon, Escape closes and returns focus.
+    const first = page.getByRole('gridcell').first();
+    const name = (await first.getAttribute('aria-label')).replace(/ \(.*$/, '');
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('#dtitle')).toHaveText((await first.getAttribute('aria-label')).match(/\((.*)\)$/)[1]);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.getByRole('gridcell', { name: new RegExp(`^${name} \\(`) }).first()).toBeFocused();
+    // No results: nothing to select and the count says so.
+    await search(page, 'zzqx-no-such-icon');
+    await expect(page.locator('#count')).toHaveText(/^0 icons shown/);
+    await expect(page.getByRole('gridcell')).toHaveCount(0);
+    // Clearing restores the whole catalogue.
+    await search(page, '');
+    await expect(page.locator('#count')).toHaveText(new RegExp(`^${n(ALL)} icons shown`));
+  });
   test('details: copy SVG, copy code, framework tabs, SVG and PNG downloads', async ({
     page,
     browserName,
@@ -288,9 +342,12 @@ test.describe('icon explorer', () => {
   }) => {
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await ready(page);
-    await page.getByLabel('Search icons').fill('home');
-    await page.locator('.cell').first().click();
+    // The search is debounced (120 ms) and redraws the grid. Wait until this exact query is applied, then
+    // open the intended icon by name and check that its details are the ones shown (Firefox, run 49100708729).
+    await search(page, 'home');
+    await page.getByRole('gridcell', { name: /^home \(/ }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('#dtitle')).toHaveText('IconHome');
     await page.getByRole('button', { name: 'Copy SVG' }).click();
     await expect(page.locator('#dmsg')).toHaveText(/copied|shown in the code box/);
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^<svg /);
