@@ -592,6 +592,71 @@ function ready() {
   root.dataset.ready = 'true';
 }
 
+// ---- Developer Reference contents: the section in view is marked as current, and on phones the list folds
+// into a Contents button so it never pushes the reference down. Without this script the list stays open.
+(function referenceContents() {
+  const toc = $('#ref-toc');
+  const toggle = $('#ref-toc-toggle');
+  if (!toc || !toggle) return;
+  const links = [...toc.querySelectorAll('a[href^="#"]')];
+  const sections = links.map((a) => document.getElementById(a.getAttribute('href').slice(1)));
+  const current = $('#ref-toc-current');
+  const narrow = window.matchMedia('(max-width: 720px)');
+  const stickyNav = $('.section-nav');
+  // The sticky section bar covers the top of the page on wider screens: a section counts as reached when its
+  // heading passes just below it.
+  const offset = () => {
+    const r =
+      stickyNav && window.getComputedStyle(stickyNav).position === 'sticky' ? stickyNav.getBoundingClientRect() : null;
+    return (r && r.bottom > 0 ? r.bottom : 0) + 40;
+  };
+  let active = -1;
+  const mark = () => {
+    const line = offset();
+    let i = -1;
+    sections.forEach((s, k) => s && s.getBoundingClientRect().top <= line && (i = k));
+    // At the end of the page the last sections cannot reach the line: the lowest one in view is current.
+    const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    if (end && i >= 0)
+      sections.forEach((s, k) => s && k > i && s.getBoundingClientRect().top < window.innerHeight * 0.6 && (i = k));
+    // Before the first heading reaches the line, the first section is current once it is well in view.
+    if (i < 0 && sections[0] && sections[0].getBoundingClientRect().top < window.innerHeight * 0.6) i = 0;
+    if (i === active) return;
+    active = i;
+    links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+    current.textContent = i >= 0 ? links[i].textContent : '';
+  };
+  let queued = false;
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => ((queued = false), mark()));
+  };
+  const setOpen = (open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    toc.toggleAttribute('data-collapsed', narrow.matches && !open);
+  };
+  const layout = () => {
+    toggle.hidden = !narrow.matches;
+    setOpen(false);
+  };
+  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  toc.addEventListener('click', (e) => {
+    if (e.target.closest('a') && narrow.matches) setOpen(false);
+  });
+  toc.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && narrow.matches) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+  narrow.addEventListener('change', layout);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('hashchange', mark);
+  layout();
+  mark();
+})();
+
 // ---- start: one short entrance now, the catalogue when the browser is idle (or on the first interaction).
 motionReady.then(() => {
   // One short entrance for the icon fields, then everything stays still.
