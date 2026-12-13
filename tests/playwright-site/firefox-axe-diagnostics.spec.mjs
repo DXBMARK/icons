@@ -1,5 +1,5 @@
 // TEMPORARY diagnostic matrix for the Firefox crash in the landing page accessibility scan
-// (runs 49041532816 and 49074685931). Firefox only. Removed again before the final validation.
+// (runs 49041532816, 49074685931, 49085957440, 49087282645). Firefox only. Removed again before the final validation.
 // It reports where the crash happens. It does not replace the landing page accessibility tests.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -16,51 +16,40 @@ const open = async (browser, theme, motion = 'reduce') => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   return { context, page };
 };
-const scan = async (page) => (await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations;
-
-for (const theme of ['light', 'dark'])
-  for (const motion of ['reduce', 'no-preference'])
-    test(`diag: ${theme}, motion ${motion}, own context`, async ({ browser }) => {
-      const { context, page } = await open(browser, theme, motion);
-      expect(await scan(page)).toEqual([]);
-      await context.close();
-    });
-
-for (const order of [
-  ['light', 'dark'],
-  ['dark', 'light'],
-])
-  test(`diag: ${order.join(' then ')}, separate contexts`, async ({ browser }) => {
-    for (const theme of order) {
-      const { context, page } = await open(browser, theme);
-      expect(await scan(page), theme).toEqual([]);
-      await context.close();
-    }
-  });
-
-for (const order of [
-  ['light', 'dark'],
-  ['dark', 'light'],
-])
-  test(`diag: ${order.join(' then ')}, one page (original sequence)`, async ({ browser }) => {
-    const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4301/icons/', reducedMotion: 'reduce' });
-    const page = await context.newPage();
-    for (const theme of order) {
-      await page.addInitScript((t) => localStorage.setItem('dx-theme', t), theme);
-      await page.goto('./');
-      await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-      const actual = await page.locator('html').getAttribute('data-theme');
-      test.info().annotations.push({ type: 'theme', description: `asked ${theme}, got ${actual}` });
-      expect(await scan(page), theme).toEqual([]);
-    }
-    await context.close();
-  });
-
-test('diag: one page, same theme scanned twice', async ({ browser }) => {
+// Round 2: page reuse and shared memory are ruled out. Each case runs three times in a fresh context,
+// because the crash is intermittent. A section that never crashes alone, or a rule set that never crashes,
+// narrows the cause.
+const SECTIONS = [
+  'header.topbar',
+  'section.discovery',
+  '#collections',
+  '#studio',
+  '#inspector',
+  '#core',
+  '#developers',
+  '#about',
+  'footer.foot',
+];
+const RUNS = [1, 2, 3];
+const run = async (browser, build) => {
   const { context, page } = await open(browser, 'light');
-  expect(await scan(page)).toEqual([]);
-  await page.goto('./');
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 30_000 });
-  expect(await scan(page)).toEqual([]);
+  const r = await build(new AxeBuilder({ page }).withTags(AXE_TAGS)).analyze();
   await context.close();
-});
+  return r.violations;
+};
+for (const sel of SECTIONS)
+  for (const n of RUNS)
+    test(`diag2: only ${sel}, run ${n}`, async ({ browser }) => {
+      expect(await run(browser, (a) => a.include(sel))).toEqual([]);
+    });
+for (const n of RUNS) {
+  test(`diag2: whole page without color-contrast, run ${n}`, async ({ browser }) => {
+    expect(await run(browser, (a) => a.disableRules(['color-contrast']))).toEqual([]);
+  });
+  test(`diag2: whole page, color-contrast only, run ${n}`, async ({ browser }) => {
+    expect(await run(browser, (a) => a.withRules(['color-contrast']))).toEqual([]);
+  });
+  test(`diag2: whole page, all rules, run ${n}`, async ({ browser }) => {
+    expect(await run(browser, (a) => a)).toEqual([]);
+  });
+}
