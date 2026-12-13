@@ -86,9 +86,13 @@ function showTip(el) {
   tip.textContent = text;
   tip.hidden = false;
   tipOwner = el;
-  // The tooltip repeats the control's name; describe only when it adds something the name does not say.
-  if (el.getAttribute('aria-label') !== text && el.textContent.trim() !== text)
+  // When the tooltip only repeats the control's name it is a visual aid: hide it from assistive technology so the
+  // name is not read twice. When it adds something, it describes the control.
+  const adds = !(el.getAttribute('aria-label') || '').includes(text) && !el.textContent.includes(text);
+  if (adds) {
+    tip.removeAttribute('aria-hidden');
     el.setAttribute('aria-describedby', tip.id);
+  } else tip.setAttribute('aria-hidden', 'true');
   place(el);
 }
 function hideTip(now = false) {

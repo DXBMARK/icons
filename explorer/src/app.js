@@ -1,25 +1,12 @@
-/* DXBMARK Icon Explorer. Renders with the package's own core renderer (render.js), from local catalogue.json. */
+/* DXBMARK Icon Explorer. Renders with the package's own core renderer (render.js), from local catalogue.json.
+ * Page chrome (theme, tooltips, copy feedback, tabs) comes from shared/ui.js, the per-icon code from
+ * shared/frameworks.js and its highlighting from shared/highlight.js, the same files the landing page uses. */
 import { toSvg, variantsOf } from './render.js';
-// Page theme, shared with the landing page through localStorage 'dx-theme'. Light unless dark was chosen.
-{
-  const b = document.getElementById('theme');
-  const sync = () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    b.setAttribute('aria-pressed', String(dark));
-    b.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-  };
-  b?.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem('dx-theme', next);
-    } catch {
-      /* storage unavailable */
-    }
-    sync();
-  });
-  if (b) sync();
-}
+import { initShared, initTabs, initTooltips, copyWithFeedback, announce } from './shared/ui.js';
+import { FRAMEWORKS, snippet } from './shared/frameworks.js';
+import { highlight } from './shared/highlight.js';
+
+initShared();
 {
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
@@ -32,7 +19,8 @@ import { toSvg, variantsOf } from './render.js';
       .map((p) => p[0].toUpperCase() + p.slice(1))
       .join('');
   const dataName = (C) => 'icon' + C.slice(4);
-  const S = {
+  const fmt = (n) => Number(n).toLocaleString('en-GB');
+  const DEFAULTS = {
     coll: 'all',
     cat: '',
     q: '',
@@ -42,31 +30,22 @@ import { toSvg, variantsOf } from './render.js';
     pc: '#0A1F46',
     sc: '#F97E1B',
     bg: 'light',
-    active: 0,
   };
+  const S = { ...DEFAULTS, active: 0 };
   try {
-    Object.assign(S, JSON.parse(localStorage.getItem('dxi-explorer') || '{}'), { q: '', active: 0 });
+    Object.assign(S, JSON.parse(localStorage.getItem('dxi-explorer') || '{}'), { q: '', cat: '', active: 0 });
   } catch {
     /* storage unavailable */
   }
   const save = () => {
     try {
-      localStorage.setItem(
-        'dxi-explorer',
-        JSON.stringify({
-          coll: S.coll,
-          size: S.size,
-          stroke: S.stroke,
-          preset: S.preset,
-          pc: S.pc,
-          sc: S.sc,
-          bg: S.bg,
-        }),
-      );
+      const { coll, size, stroke, preset, pc, sc, bg } = S;
+      localStorage.setItem('dxi-explorer', JSON.stringify({ coll, size, stroke, preset, pc, sc, bg }));
     } catch {
       /* ignore */
     }
   };
+  // Keep these lists in step with COLLS, PRESETS and BGS in explorer/build.mjs (build-time first screen).
   const COLLS = [
     ['all', 'All'],
     ['outline', 'Technology Outline'],
@@ -96,19 +75,33 @@ import { toSvg, variantsOf } from './render.js';
     if (S.preset === 'custom') return { p: S.pc, s: S.sc };
     return { p: dark ? '#FFFFFF' : '#0A1F46', s: '#F97E1B' };
   };
-  const seg = (el, list, key, cb, role = 'radio') => {
+  // Option groups: radio buttons with roving focus (arrow keys move and select, as in a native radio group).
+  const seg = (el, list, key, cb) => {
     el.innerHTML = list
       .map(
         ([v, l]) =>
-          `<button type="button" role="${role}" data-v="${esc(v)}" aria-${role === 'tab' ? 'selected' : 'checked'}="${S[key] === v}">${esc(l)}</button>`,
+          `<button type="button" role="radio" data-v="${esc(v)}" aria-checked="${S[key] === v}" tabindex="${S[key] === v ? 0 : -1}">${esc(l)}</button>`,
       )
       .join('');
+    const pick = (b, focus) => {
+      S[key] = b.dataset.v;
+      seg(el, list, key, cb);
+      if (focus) el.querySelector(`[data-v="${b.dataset.v}"]`).focus();
+      cb();
+    };
+    // The buttons are redrawn on every pick, so focus moves to the new button for the chosen option; otherwise a
+    // mouse or touch pick would drop focus to the page and keyboard users would lose their place.
     el.onclick = (e) => {
       const b = e.target.closest('button');
-      if (!b) return;
-      S[key] = b.dataset.v;
-      seg(el, list, key, cb, role);
-      cb();
+      if (b) pick(b, true);
+    };
+    el.onkeydown = (e) => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!k) return;
+      e.preventDefault();
+      const bs = [...el.querySelectorAll('button')];
+      const i = bs.indexOf(document.activeElement);
+      pick(bs[(i + k + bs.length) % bs.length], true);
     };
   };
   function build() {
@@ -117,8 +110,7 @@ import { toSvg, variantsOf } from './render.js';
     for (const [name, ci, tags, ps, r, fl, cls] of CAT.icons) {
       const C = pascal(name);
       const data = { id: name, o: nodes(ps), ...(r ? { r: { a: r[0], f: r[1] } } : {}) };
-      const it = { name, comp: C, cat: cats[ci], tags, data, cls, luc: CAT.lucide[C] || [], kind: 'tabler' };
-      out.push(it);
+      out.push({ name, comp: C, cat: cats[ci], tags, data, cls, luc: CAT.lucide[C] || [], kind: 'tabler' });
       if (fl)
         out.push({
           name: name + '-filled',
@@ -149,6 +141,23 @@ import { toSvg, variantsOf } from './render.js';
   }
   const variantFor = (it) =>
     S.coll === 'duotone' || it.kind === 'core' ? 'duotone' : it.kind === 'filled' ? 'filled' : 'outline';
+  const KIND = { filled: 'Filled', core: 'Core' };
+  // What each collection contains, from the catalogue's own counts (the same numbers the landing page shows).
+  function note() {
+    if (!CAT) return '';
+    const c = CAT.counts,
+      d = CAT.duotone;
+    return {
+      all: `${fmt(ALL.length)} entries: ${fmt(c.outline)} outline, ${fmt(c.filled)} filled and ${fmt(c.dxbmarkCore)} DXBMARK Core icons, ${fmt(c.outline + c.dxbmarkCore)} distinct base icons.`,
+      outline: `Every Tabler outline icon, drawn on the 24 px grid.`,
+      duotone: `${fmt(d.eligible)} outline icons with a Premium Duotone style: ${fmt(d.twoColour)} two-colour, ${fmt(d.tintOnly)} tint and ${fmt(d.singleColourAlternative)} single-colour. Brand marks are not recoloured, so they are not in this collection.`,
+      filled: `Filled Tabler icons. Each is its own component, such as IconHomeFilled.`,
+      core: `DXBMARK service icons, in outline and duotone. Some also have a filled variant.`,
+      lucide: `Icons that answer to a Lucide name. Check geometry and meaning before replacing icons.`,
+    }[S.coll];
+  }
+  const changed = () =>
+    S.q.trim() !== '' || Object.keys(DEFAULTS).some((k) => k !== 'q' && String(S[k]) !== String(DEFAULTS[k]));
   function filter() {
     const q = S.q.trim().toLowerCase();
     VIEW = ALL.filter((it) => {
@@ -167,12 +176,30 @@ import { toSvg, variantsOf } from './render.js';
         it.luc.some((l) => l.toLowerCase().includes(q))
       );
     });
+    // Best matches first: an exact name, then names that start with the query, then names that contain it, then
+    // matches on tags, category or Lucide names. The sort is stable, so each group keeps the catalogue order.
+    if (q) {
+      const rank = (it) =>
+        it.name === q || it.comp.toLowerCase() === q || it.luc.some((l) => l.toLowerCase() === q)
+          ? 0
+          : it.name.startsWith(q)
+            ? 1
+            : it.name.includes(q)
+              ? 2
+              : 3;
+      VIEW = VIEW.map((it) => [rank(it), it])
+        .sort((a, b) => a[0] - b[0])
+        .map(([, it]) => it);
+    }
     S.active = Math.min(S.active, Math.max(0, VIEW.length - 1));
-    $('count').textContent =
-      `${VIEW.length.toLocaleString('en-GB')} icons shown` +
-      (S.coll === 'duotone' ? '. Brand marks are not recoloured, so they are not in this collection.' : '');
+    $('count').textContent = `${fmt(VIEW.length)} icons shown`;
+    $('note').textContent = note();
+    $('empty').hidden = VIEW.length > 0;
+    $('viewport').hidden = VIEW.length === 0;
+    $('reset').disabled = !changed();
     layout();
     $('viewport').scrollTop = 0;
+    // Observable applied state for tests and assistive tooling: the query the grid now shows.
     $('viewport').dataset.query = q;
     render();
   }
@@ -181,14 +208,15 @@ import { toSvg, variantsOf } from './render.js';
     rh = 80;
   function layout() {
     const w = $('viewport').clientWidth || 800;
-    cw = Math.max(100, S.size * 2 + 44);
+    cw = Math.max(104, S.size * 2 + 48);
     cols = Math.max(1, Math.floor(w / cw));
-    rh = S.size + 52;
+    rh = S.size + 64;
     $('spacer').style.height = Math.ceil(VIEW.length / cols) * rh + 'px';
     $('grid').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
     $('grid').style.gridAutoRows = rh + 'px';
     $('grid').setAttribute('aria-rowcount', Math.ceil(VIEW.length / cols));
   }
+  let openIndex = -1;
   function render() {
     if (!CAT) return; // keep the build-time first screen until the catalogue has loaded
     const vp = $('viewport');
@@ -210,8 +238,10 @@ import { toSvg, variantsOf } from './render.js';
         secondaryColor: s,
         quiet: true,
       });
+      const kind = S.coll === 'all' && KIND[it.kind] ? KIND[it.kind] : '';
+      // The variant tag is part of the name, after the icon name, in the order it is read on screen.
       parts.push(
-        `<button type="button" class="cell${dark ? ' darkbg' : ''}" role="gridcell" data-i="${i}" tabindex="${i === S.active ? 0 : -1}" aria-label="${esc(it.name)} (${esc(it.comp)})">${svg}<span>${esc(it.name)}</span></button>`,
+        `<button type="button" class="cell${dark ? ' darkbg' : ''}" role="gridcell" data-i="${i}" tabindex="${i === S.active ? 0 : -1}" aria-selected="${i === openIndex}" aria-label="${esc(it.name)}${kind ? ' ' + kind : ''} (${esc(it.comp)})" data-tip="${esc(it.name)}"><span class="glyph">${svg}</span><span class="nm">${esc(it.name)}</span>${kind ? `<span class="tag"> ${kind}</span>` : ''}</button>`,
       );
     }
     if (parts.length) parts.push('</div>');
@@ -221,8 +251,13 @@ import { toSvg, variantsOf } from './render.js';
       g.removeAttribute('class');
       g.removeAttribute('aria-hidden');
     }
+    // Redrawing replaces the cells: keep keyboard focus on the active icon (a resize or the inspector closing
+    // redraws the grid while a cell has focus).
+    const hadFocus = g.contains(document.activeElement);
     g.style.top = first * rh + 'px';
     g.innerHTML = parts.join('');
+    initTooltips(g);
+    if (hadFocus) g.querySelector(`[data-i="${S.active}"]`)?.focus({ preventScroll: true });
   }
   // keyboard: arrows move, Home/End, PageUp/Down, Enter opens
   $('grid').addEventListener('keydown', (e) => {
@@ -246,8 +281,7 @@ import { toSvg, variantsOf } from './render.js';
     if (row * rh < vp.scrollTop) vp.scrollTop = row * rh;
     else if ((row + 1) * rh > vp.scrollTop + vp.clientHeight) vp.scrollTop = (row + 1) * rh - vp.clientHeight;
     render();
-    const b = $('grid').querySelector(`[data-i="${S.active}"]`);
-    if (b) b.focus();
+    $('grid').querySelector(`[data-i="${S.active}"]`)?.focus();
   });
   $('grid').addEventListener('click', (e) => {
     const b = e.target.closest('.cell');
@@ -258,50 +292,27 @@ import { toSvg, variantsOf } from './render.js';
     }
   });
   $('viewport').addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
-  const ro = new ResizeObserver(() => {
+  new ResizeObserver(() => {
     if (CAT) {
       layout();
       render();
     }
-  });
-  ro.observe($('viewport'));
-  // detail sheet
+  }).observe($('viewport'));
+
+  // ---- inspector: a side panel on wide screens, a modal sheet on narrow ones
+  const narrow = window.matchMedia('(max-width: 1023px)');
   let cur = null,
     curVar = 'outline',
     fwTab = 'react',
     opener = null;
-  const FW = [
-    ['react', 'React'],
-    ['vue', 'Vue / Nuxt'],
-    ['svelte', 'Svelte'],
-    ['solid', 'Solid'],
-    ['preact', 'Preact'],
-    ['element', 'Web Component'],
-    ['astro', 'Astro'],
-    ['html', 'HTML / PHP'],
-    ['rn', 'React Native'],
-  ];
-  function code(it, v) {
-    const C = it.comp,
-      D = dataName(C),
-      vp = v === 'outline' || v === 'filled' ? '' : ` variant="${v}"`;
+  const VL = { outline: 'Technology Outline', duotone: 'Premium Duotone', filled: 'Filled' };
+  const fileFor = (it, v) => {
     const id = it.data.id;
-    const dir = it.kind === 'core' ? 'dxbmark' : v === 'filled' ? 'filled' : v === 'duotone' ? 'duotone' : 'outline';
-    const file =
-      it.kind === 'core' ? `${id}.${v === 'duotone' ? 'duotone' : 'outline'}.svg` : `${id.replace(/-filled$/, '')}.svg`;
-    return {
-      react: `import { ${C} } from "@dxbmark/icons";\n\n<${C} size={24}${vp} title="${esc(it.name)}" />`,
-      vue: `<script setup>\nimport { DxIcon } from "@dxbmark/icons/vue";\nimport { ${D} } from "@dxbmark/icons/data";\n</script>\n\n<template>\n  <DxIcon :icon="${D}"${vp} :size="24" />\n</template>`,
-      svelte: `<script>\n  import { DxIcon } from "@dxbmark/icons/svelte";\n  import { ${D} } from "@dxbmark/icons/data";\n</script>\n\n<DxIcon icon={${D}}${vp} size={24} />`,
-      solid: `import { DxIcon } from "@dxbmark/icons/solid";\nimport { ${D} } from "@dxbmark/icons/data";\n\n<DxIcon icon={${D}}${vp} size={24} />`,
-      preact: `import { DxIcon } from "@dxbmark/icons/preact";\nimport { ${D} } from "@dxbmark/icons/data";\n\n<DxIcon icon={${D}}${vp} size={24} />`,
-      element: `import { registerIcons, defineDxIcon } from "@dxbmark/icons/element";\nimport { ${D} } from "@dxbmark/icons/data";\nregisterIcons({ ${D} });\ndefineDxIcon();\n\n<dx-icon name="${id}"${v === 'duotone' ? ' variant="duotone"' : ''} size="24"></dx-icon>`,
-      astro: `---\nimport DxIcon from "@dxbmark/icons/astro";\nimport { ${D} } from "@dxbmark/icons/data";\n---\n<DxIcon icon={${D}}${vp} size={24} />`,
-      html: `<!-- File: node_modules/@dxbmark/icons/dist/svg/${dir}/${file} -->\n<img src="/icons/${dir}/${file}" width="24" height="24" alt="">\n\n<!-- PHP / WordPress -->\n<?php echo file_get_contents(get_theme_file_path('icons/${dir}/${file}')); ?>`,
-      rn: `// Experimental: not yet device-tested\nimport { DxIcon } from "@dxbmark/icons/react-native";\nimport { ${D} } from "@dxbmark/icons/data";\n\n<DxIcon icon={${D}}${vp} size={24} accessibilityLabel="${esc(it.name)}" />`,
-    };
-  }
-  const svgFor = (v, size = 24, forFile = false) => {
+    if (it.kind === 'core') return { dir: 'dxbmark', file: `${id}.${v === 'duotone' ? 'duotone' : 'outline'}.svg` };
+    return { dir: v === 'filled' ? 'filled' : v === 'duotone' ? 'duotone' : 'outline', file: `${id.replace(/-filled$/, '')}.svg` };
+  }; // prettier-ignore
+  // Exports follow the current settings: size, stroke and colours as shown in the preview.
+  const svgFor = (v, size = S.size) => {
     const { p, s } = colours();
     return toSvg(cur.data, {
       size,
@@ -311,28 +322,58 @@ import { toSvg, variantsOf } from './render.js';
       primaryColor: p,
       secondaryColor: s,
       quiet: true,
-      className: forFile ? undefined : undefined,
     }).replace(/ class="[^"]*"| aria-hidden="true"| focusable="false"/g, '');
   };
+  const custom = () => !(S.preset === 'brand' && S.bg === 'light');
+  function codeFor(fw) {
+    const { p, s } = colours();
+    const { dir, file } = fileFor(cur, curVar);
+    return snippet(fw, {
+      component: cur.comp,
+      data: dataName(cur.comp),
+      id: cur.data.id,
+      file,
+      dir,
+      variant: curVar,
+      core: cur.kind === 'core',
+      size: S.size,
+      strokeWidth: S.stroke,
+      colours: custom() ? { primary: p, secondary: s } : null,
+      title: cur.kind === 'core' ? cur.name : '',
+    });
+  }
+  function drawCode() {
+    const f = FRAMEWORKS.find((x) => x.id === fwTab);
+    const src = codeFor(fwTab);
+    $('code').innerHTML = highlight(src, f.lang);
+    $('code').dataset.source = src;
+    $('code-name').textContent = f.name;
+    $('code-file').textContent = f.file;
+    $('code-lang').textContent = { tsx: 'TSX', ts: 'TypeScript', js: 'JavaScript', vue: 'Vue', svelte: 'Svelte', astro: 'Astro', html: 'HTML' }[f.lang] || f.lang; // prettier-ignore
+    const chip = document.querySelector(`#xfw-tab-${fwTab} .dx-mark-chip`);
+    $('code-mark').replaceChildren(chip ? chip.cloneNode(true) : '');
+    $('xfw-panel').setAttribute('aria-labelledby', `xfw-tab-${fwTab}`);
+  }
   function drawDetail() {
     const vs = variantsOf(cur.data);
     if (!vs.includes(curVar)) curVar = vs[0];
     $('dtitle').textContent = cur.comp;
-    const { s } = colours();
-    $('dprev').innerHTML =
-      `<div>${toSvg(cur.data, { size: 96, strokeWidth: S.stroke, variant: curVar, color: colours().p, secondaryColor: s, quiet: true })}</div><div class="dk">${toSvg(cur.data, { size: 96, strokeWidth: S.stroke, variant: curVar, color: S.preset === 'custom' ? S.pc : '#FFFFFF', secondaryColor: s, quiet: true })}</div>`;
-    const vl = { outline: 'Technology Outline', duotone: 'Premium Duotone', filled: 'Filled' };
-    const vEl = $('dvar');
-    vEl.innerHTML = vs
-      .map((v) => `<button type="button" role="radio" data-v="${v}" aria-checked="${v === curVar}">${vl[v]}</button>`)
-      .join('');
-    $('code').textContent = code(cur, curVar)[fwTab];
-    const fwEl = $('fw');
-    fwEl.innerHTML = FW.map(
-      ([k, l]) => `<button type="button" role="tab" data-v="${k}" aria-selected="${k === fwTab}">${esc(l)}</button>`,
-    ).join('');
-    const trademark = cur.cat === 'Brand';
+    $('dkind').textContent = cur.kind === 'core' ? 'DXBMARK Core' : cur.kind === 'filled' ? 'Tabler Filled' : 'Tabler';
+    $('dname').textContent = cur.name;
+    const { p, s } = colours();
+    $('dprev').className = 'dprev' + (S.bg === 'dark' ? ' darkbg' : '');
+    $('dprev').innerHTML = toSvg(cur.data, { size: 120, strokeWidth: S.stroke, variant: curVar, color: p, primaryColor: p, secondaryColor: s, quiet: true }); // prettier-ignore
+    $('dvar').innerHTML = vs
+      .map((v) => `<button type="button" role="radio" data-v="${v}" aria-checked="${v === curVar}" tabindex="${v === curVar ? 0 : -1}">${VL[v]}</button>`)
+      .join(''); // prettier-ignore
+    drawCode();
+    const { dir, file } = fileFor(cur, curVar);
     const rows = [
+      ['Variant', VL[curVar]],
+      ['Category', esc(cur.cat)],
+      ['React', `<code>${esc(cur.comp)}</code>`],
+      ['Data', `<code>${esc(dataName(cur.comp))}</code>`],
+      ['SVG file', `<code>dist/svg/${esc(dir)}/${esc(file)}</code>`],
       ['Package', `@dxbmark/icons ${esc(CAT.version)}`],
       [
         'Source',
@@ -340,61 +381,92 @@ import { toSvg, variantsOf } from './render.js';
           ? `DXBMARK Core, geometry from Tabler "${esc(cur.tabler)}"`
           : `Tabler Icons ${esc(CAT.tabler)}, icon "${esc(cur.name.replace(/-filled$/, ''))}"`,
       ],
+      ['Duotone role', cur.data.r ? esc(cur.cls) : 'Not available (brand mark, kept as drawn)'],
       [
         'Licence',
         'MIT. DXBMARK library code, DXBMARK Core artwork and Premium Duotone colour roles: Copyright (c) 2026 DXBMARK LLC. Icon geometry from Tabler Icons: Copyright (c) 2020-2026 Paweł Kuna.',
       ],
-      [
-        'Artwork',
-        curVar === 'duotone' ? 'Unchanged Tabler geometry with DXBMARK colour roles' : 'Unmodified Tabler drawing',
-      ],
-      ['Duotone role', cur.data.r ? esc(cur.cls) : 'Not available (brand mark, kept as drawn)'],
-      ['Category', esc(cur.cat)],
     ];
-    if (trademark) rows.push(['Trademark', 'Depicts a third-party brand. Use only to refer to that brand.']);
+    if (cur.cat === 'Brand') rows.push(['Trademark', 'Depicts a third-party brand. Use only to refer to that brand.']);
     if (cur.luc.length) rows.push(['Lucide names', esc(cur.luc.join(', '))]);
     $('prov').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  }
+  function syncInspectorControls() {
+    for (const [id, k] of [['isize', 'size'], ['istroke', 'stroke'], ['size', 'size'], ['stroke', 'stroke']]) {
+      $(id).value = S[k];
+      $(id + 'v').textContent = S[k];
+    } // prettier-ignore
+    for (const [id, k] of [
+      ['ipc', 'pc'],
+      ['isc', 'sc'],
+      ['pc', 'pc'],
+      ['sc', 'sc'],
+    ])
+      $(id).value = S[k];
+    seg($('ibg'), BGS, 'bg', onBg);
+    seg($('bg'), BGS, 'bg', onBg);
+    seg($('preset'), PRESETS, 'preset', onPreset);
+  }
+  const modal = () => narrow.matches;
+  // Filters drawer on narrow screens.
+  function drawer(on) {
+    $('filters').classList.toggle('open', on);
+    $('filters-open').setAttribute('aria-expanded', String(on));
+    $('backdrop').hidden = !on;
+    document.body.classList.toggle('sheet-open', on);
+    if (on) $('filters').querySelector('button:not([disabled]),select,input')?.focus();
+    else $('filters-open').focus();
   }
   function open(it, from) {
     cur = it;
     opener = from;
+    openIndex = S.active;
     curVar = variantFor(it);
-    $('detail').hidden = false;
+    const d = $('detail');
+    d.hidden = false;
+    d.setAttribute('aria-modal', String(modal()));
+    $('backdrop').hidden = !modal();
+    document.body.classList.toggle('sheet-open', modal());
     $('dmsg').textContent = '';
+    syncInspectorControls();
     drawDetail();
+    render();
     $('dclose').focus();
   }
   function close() {
     $('detail').hidden = true;
+    $('backdrop').hidden = true;
+    document.body.classList.remove('sheet-open');
+    openIndex = -1;
+    render();
     if (opener && document.body.contains(opener)) opener.focus();
-    else {
-      const b = $('grid').querySelector(`[data-i="${S.active}"]`);
-      if (b) b.focus();
-    }
+    else $('grid').querySelector(`[data-i="${S.active}"]`)?.focus();
   }
   $('dclose').onclick = close;
+  $('backdrop').onclick = () => ($('filters').classList.contains('open') ? drawer(false) : close());
   $('dvar').onclick = (e) => {
     const b = e.target.closest('button');
     if (b) {
       curVar = b.dataset.v;
       drawDetail();
+      $('dvar').querySelector(`[data-v="${curVar}"]`)?.focus();
     }
   };
-  $('fw').onclick = (e) => {
-    const b = e.target.closest('button');
-    if (b) {
-      fwTab = b.dataset.v;
-      drawDetail();
-    }
-  };
+  initTabs($('xfw-tabs'), (t) => {
+    fwTab = t.dataset.fw;
+    if (cur) drawCode();
+  });
   document.addEventListener('keydown', (e) => {
-    if ($('detail').hidden) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !$('filters').classList.contains('open') && !$('detail').hidden) {
       e.preventDefault();
       close();
+      return;
     }
-    if (e.key === 'Tab') {
-      const f = [...$('detail').querySelectorAll('button,[tabindex="0"]')].filter((x) => !x.disabled);
+    // The sheet on narrow screens is modal: keep focus inside it.
+    if (e.key === 'Tab' && !$('detail').hidden && modal()) {
+      const f = [...$('detail').querySelectorAll('button,input,select,[tabindex="0"]')].filter(
+        (x) => !x.disabled && x.offsetParent !== null && x.tabIndex >= 0,
+      );
       const i = f.indexOf(document.activeElement);
       if (e.shiftKey && i <= 0) {
         e.preventDefault();
@@ -408,18 +480,9 @@ import { toSvg, variantsOf } from './render.js';
   const say = (t) => {
     $('dmsg').textContent = t;
   };
-  async function copy(text, label) {
-    try {
-      await navigator.clipboard.writeText(text);
-      say(label + ' copied.');
-    } catch {
-      say('Copy was blocked here. The text is shown in the code box.');
-      $('code').textContent = text;
-    }
-  }
-  $('cpsvg').onclick = () => copy(svgFor(curVar), 'SVG');
-  $('cpimp').onclick = () => copy(`import { ${cur.comp} } from "@dxbmark/icons";`, 'React import');
-  $('cpcode').onclick = () => copy($('code').textContent, 'Code');
+  $('cpsvg').onclick = () => copyWithFeedback($('cpsvg'), svgFor(curVar), 'SVG');
+  $('cpimp').onclick = () => copyWithFeedback($('cpimp'), `import { ${cur.comp} } from '@dxbmark/icons';`, 'Import');
+  $('cpcode').onclick = () => copyWithFeedback($('cpcode'), $('code').dataset.source, 'Code');
   let dl = null;
   window.claude
     ?.use?.('downloads')
@@ -447,6 +510,7 @@ import { toSvg, variantsOf } from './render.js';
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       say(filename + ' downloaded.');
+      announce(filename + ' downloaded');
     } catch {
       say('Downloads are not available in this view.');
     }
@@ -454,7 +518,8 @@ import { toSvg, variantsOf } from './render.js';
   const fname = (ext) => `${cur.data.id}-${curVar}.${ext}`;
   $('dlsvg').onclick = () => saveFile(fname('svg'), svgFor(curVar) + '\n');
   $('dlpng').onclick = () => {
-    const px = 512;
+    // A real raster at four times the chosen size (at least 128 px), from the same SVG as Copy SVG.
+    const px = Math.max(128, S.size * 4);
     const img = new Image();
     const url = URL.createObjectURL(new Blob([svgFor(curVar, px)], { type: 'image/svg+xml' }));
     img.onload = () => {
@@ -467,51 +532,51 @@ import { toSvg, variantsOf } from './render.js';
     img.onerror = () => say('PNG could not be made here.');
     img.src = url;
   };
-  // controls
+
+  // ---- filters
+  function redraw() {
+    save();
+    $('reset').disabled = !changed();
+    render();
+    if (cur && !$('detail').hidden) drawDetail();
+  }
+  function onPreset() {
+    syncInspectorControls();
+    redraw();
+  }
+  function onBg() {
+    syncInspectorControls();
+    redraw();
+  }
+  function setSize(v) {
+    S.size = +v;
+    syncInspectorControls();
+    save();
+    layout();
+    redraw();
+  }
+  function setStroke(v) {
+    S.stroke = +v;
+    syncInspectorControls();
+    redraw();
+  }
+  function setColour(k, v) {
+    S[k] = v;
+    S.preset = 'custom';
+    syncInspectorControls();
+    redraw();
+  }
   function controls() {
     seg($('coll'), COLLS, 'coll', () => {
       save();
       filter();
     });
-    seg($('preset'), PRESETS, 'preset', () => {
-      save();
-      render();
-      if (cur && !$('detail').hidden) drawDetail();
-    });
-    seg($('bg'), BGS, 'bg', () => {
-      save();
-      render();
-    });
-    $('size').value = S.size;
-    $('sizev').textContent = S.size;
-    $('stroke').value = S.stroke;
-    $('strokev').textContent = S.stroke;
-    $('pc').value = S.pc;
-    $('sc').value = S.sc;
-    $('size').oninput = (e) => {
-      S.size = +e.target.value;
-      $('sizev').textContent = S.size;
-      save();
-      layout();
-      render();
-    };
-    $('stroke').oninput = (e) => {
-      S.stroke = +e.target.value;
-      $('strokev').textContent = S.stroke;
-      save();
-      render();
-    };
-    for (const k of ['pc', 'sc'])
-      $(k).oninput = (e) => {
-        S[k] = e.target.value;
-        S.preset = 'custom';
-        seg($('preset'), PRESETS, 'preset', () => {
-          save();
-          render();
-        });
-        save();
-        render();
-      };
+    syncInspectorControls();
+    $('size').oninput = (e) => setSize(e.target.value);
+    $('isize').oninput = (e) => setSize(e.target.value);
+    $('stroke').oninput = (e) => setStroke(e.target.value);
+    $('istroke').oninput = (e) => setStroke(e.target.value);
+    for (const [id, k] of [['pc', 'pc'], ['sc', 'sc'], ['ipc', 'pc'], ['isc', 'sc']]) $(id).oninput = (e) => setColour(k, e.target.value); // prettier-ignore
     let t;
     // Observable search state: data-pending while the debounced query waits, data-query once it is applied.
     $('q').oninput = (e) => {
@@ -527,6 +592,33 @@ import { toSvg, variantsOf } from './render.js';
       S.cat = e.target.value;
       filter();
     };
+    const reset = () => {
+      Object.assign(S, DEFAULTS);
+      $('q').value = '';
+      $('cat').value = '';
+      seg($('coll'), COLLS, 'coll', () => {
+        save();
+        filter();
+      });
+      syncInspectorControls();
+      save();
+      filter();
+      announce('Filters reset. ' + $('count').textContent);
+    };
+    $('reset').onclick = reset;
+    $('empty-reset').onclick = () => {
+      reset();
+      $('q').focus();
+    };
+    $('filters-open').onclick = () => drawer(true);
+    $('filters-close').onclick = () => drawer(false);
+    // Escape closes the open drawer wherever focus is, as the inspector sheet does.
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && $('filters').classList.contains('open')) {
+        e.preventDefault();
+        drawer(false);
+      }
+    });
   }
   controls();
   // Loading state: the count line and the grid area are marked busy until the catalogue is ready or has
@@ -534,46 +626,22 @@ import { toSvg, variantsOf } from './render.js';
   const ready = () => {
     for (const id of ['count', 'viewport']) $(id).removeAttribute('aria-busy');
   };
-  // load data with real progress
   (async () => {
     try {
       const res = await fetch('catalogue.json');
       if (!res.ok) throw new Error(String(res.status));
-      const reader = res.body.getReader();
-      const chunks = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        got += value.length;
-        $('count').textContent = `Loading the catalogue: ${(got / 1e6).toFixed(1)} MB received`;
-      }
-      CAT = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+      // Read in one piece: a streamed read (body.getReader) is reported to browser tooling as an aborted request.
+      const size = Number(res.headers.get('content-length')) || 0;
+      if (size) $('count').textContent = `Loading the catalogue (${(size / 1e6).toFixed(1)} MB)…`;
+      CAT = JSON.parse(new TextDecoder().decode(await res.arrayBuffer()));
     } catch {
       // The build-time icons stay visible but inert (aria-hidden, no buttons), and the message says why.
       $('count').textContent = 'The icon catalogue could not be loaded. Check your connection and reload the page.';
+      $('count').classList.add('error');
       ready();
       return;
     }
     ALL = build();
-    $('cat').innerHTML =
-      '<option value="">All categories</option><option value="DXBMARK Core">DXBMARK Core</option>' +
-      CAT.categories.map((c) => `<option>${esc(c)}</option>`).join('');
-    const c = CAT.counts,
-      d = CAT.duotone;
-    $('facts').innerHTML = [
-      [c.outline, 'outline'],
-      [d.eligible, 'duotone'],
-      [c.filled, 'filled'],
-      [c.dxbmarkCore, 'Core'],
-    ]
-      .map(([n, l]) => `<span><b>${Number(n).toLocaleString('en-GB')}</b>${l}</span>`)
-      .join('');
-    $('sub').innerHTML =
-      `Every icon in <code>@dxbmark/icons ${esc(CAT.version)}</code>, built from Tabler Icons ${esc(CAT.tabler)}. Local data, no network calls.`;
-    $('foot').textContent =
-      `Tabler Icons ${CAT.tabler} is MIT licensed (Copyright (c) 2020-2026 Pawel Kuna). Brand icons show third-party trademarks and are not recoloured. Duotone roles: ${d.twoColour.toLocaleString('en-GB')} two-colour, ${d.tintOnly} tint, ${d.singleColourAlternative} single-colour alternative. Support: support@dxbmark.com. General enquiries: info@dxbmark.com.`;
     filter();
     ready();
   })();

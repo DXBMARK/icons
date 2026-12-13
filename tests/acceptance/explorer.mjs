@@ -27,6 +27,8 @@ w.ResizeObserver = class {
   observe() {}
 };
 w.requestAnimationFrame = (f) => setTimeout(f, 0);
+// jsdom has no media queries: report a desktop-width screen, as a browser at 1280 px would.
+w.matchMedia = (media) => ({ matches: false, media, addEventListener() {}, removeEventListener() {} });
 w.localStorage.clear();
 w.eval(js);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -101,14 +103,14 @@ click('.cell[data-i="1"]');
 ok('detail opens with focus on Close', !d.getElementById('detail').hidden && d.activeElement.id === 'dclose');
 ok(
   'detail shows preview, variants, provenance',
-  d.querySelectorAll('#dprev svg').length === 2 &&
+  d.querySelectorAll('#dprev svg').length === 1 &&
     d.querySelectorAll('#dvar button').length >= 1 &&
     d.getElementById('prov').textContent.includes('MIT'),
 );
-ok('React code', d.getElementById('code').textContent.includes('from "@dxbmark/icons"'));
-click('#fw [data-v="vue"]');
+ok('React code', d.getElementById('code').textContent.includes("from '@dxbmark/icons'"));
+click('#xfw-tabs [data-fw="vue"]');
 ok('Vue code', d.getElementById('code').textContent.includes('@dxbmark/icons/vue'));
-click('#fw [data-v="html"]');
+click('#xfw-tabs [data-fw="html"]');
 ok('HTML/PHP code', d.getElementById('code').textContent.includes('dist/svg/'));
 d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape' }));
 ok('Escape closes and returns focus', d.getElementById('detail').hidden && d.activeElement.classList.contains('cell'));
