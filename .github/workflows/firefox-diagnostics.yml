@@ -68,18 +68,25 @@ jobs:
           path: site
       - run: node explorer/build.mjs explorer-out
       - run: cd storybook && npm ci --ignore-scripts && npx storybook build -o ../storybook-static --quiet
-      - name: Repository visual suite against the committed baselines (no updates)
-        run: npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none 2>&1 | tee repo.log | grep -E "passed|failed|flaky|✘|Error:" | tail -40
-      - name: Site suite as CI runs it (all five projects, 2 workers)
+      - name: Every Storybook screenshot against the committed baselines, soft (no updates), all projects
+        run: |
+          npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none zz-storybook-diff 2>&1 | tee sb.log | grep -E "passed|failed|✘|pixels|ratio|Expected an image|›.*story|Error: " | sed -E 's/^ +//' | head -120
+      - name: Repository suite, twice, Firefox only (determinism)
         if: always()
-        run: npx playwright test -c tests/playwright-site/playwright.config.mjs --grep-invert "visual|every story renders|diag2|reduce:|recovery:|v4 " 2>&1 | tee site.log | grep -E "passed|failed|flaky|skipped|✘" | tail -40
-      - name: Focused Firefox accessibility, 5 consecutive runs per theme and Explorer, 1 worker, no retries
-        if: always()
-        run: npx playwright test -c tests/playwright-site/playwright.config.mjs --project=firefox --workers=1 --retries=0 --repeat-each=5 site.spec.mjs --grep "accessibility" 2>&1 | tee focused.log | grep -E "✓|✘|passed|failed|flaky" | sed -E 's/^ +//'
+        run: |
+          npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none --project=firefox --repeat-each=2 --grep-invert diag6 2>&1 | tee repo.log | grep -E "passed|failed|flaky|✘|pixels" | tail -20
       - name: Result
         if: always()
         run: |
           set +e; fail=0
-          for f in repo site focused; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
+          for f in sb repo; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
           grep -rh "exited on signal" ~/.cache 2>/dev/null | head -3
           exit $fail
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: diag-storybook-diffs-playwright-1.66.0
+          path: |
+            test-results
+            tests/playwright/report
+          retention-days: 7
