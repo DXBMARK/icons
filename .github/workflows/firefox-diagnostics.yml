@@ -68,18 +68,16 @@ jobs:
           path: site
       - run: node explorer/build.mjs explorer-out
       - run: cd storybook && npm ci --ignore-scripts && npx storybook build -o ../storybook-static --quiet
-      - name: Every Storybook screenshot against the committed baselines, soft (no updates), all projects
+      - name: The one differing Firefox story, images printed to the log for review (no updates)
         run: |
-          npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none zz-storybook-diff 2>&1 | tee sb.log | grep -E "passed|failed|✘|pixels|ratio|Expected an image|›.*story|Error: " | sed -E 's/^ +//' | head -120
-      - name: Repository suite, twice, Firefox only (determinism)
-        if: always()
-        run: |
-          npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none --project=firefox --repeat-each=2 --grep-invert diag6 2>&1 | tee repo.log | grep -E "passed|failed|flaky|✘|pixels" | tail -20
+          npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none --project=firefox zz-storybook-diff > sb.log 2>&1 || true
+          grep -E "pixels|passed|failed" sb.log | sort | uniq -c
+          for f in $(find test-results -name '*.png' | sort); do echo "=== PNG $f $(sha256sum "$f" | cut -c1-64)"; base64 -w0 "$f"; echo; echo "=== END"; done
       - name: Result
         if: always()
         run: |
           set +e; fail=0
-          for f in sb repo; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
+          for f in sb; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
           grep -rh "exited on signal" ~/.cache 2>/dev/null | head -3
           exit $fail
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
