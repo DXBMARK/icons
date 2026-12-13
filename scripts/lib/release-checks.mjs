@@ -172,3 +172,103 @@ export function checkLicence(licence, notices) {
   }
   return problems;
 }
+
+// ---- release modes --------------------------------------------------------------------------------
+// The repository variable NPM_RELEASE_MODE chooses what the release workflow may send to npm:
+//   bootstrap  (also when unset)  checks, checksums and the release-tarball artifact. Nothing is sent to npm.
+//   stage      one `npm stage publish`, after the owner approves the npm-release environment.
+//   direct     one `npm publish` with an OIDC credential, after the owner approves the npm-release environment.
+// Anything else stops the release. stage and direct need the package to exist already, because npm can bind a
+// trusted publisher only to an existing package, and they need a clear "this version is absent" from the registry.
+export const MODES = ['bootstrap', 'stage', 'direct'];
+
+/** Returns { mode } or { error }. `raw` is the variable as set (empty means bootstrap). */
+export function decideMode(raw, registry) {
+  const mode = raw === undefined || raw === null || raw === '' ? 'bootstrap' : String(raw);
+  if (!MODES.includes(mode)) return { error: `NPM_RELEASE_MODE must be one of ${MODES.join(', ')}, not ${JSON.stringify(mode)}` };
+  if (mode === 'bootstrap') return { mode };
+  if (registry === 'package-missing')
+    return { error: `NPM_RELEASE_MODE is '${mode}' but the package does not exist yet, so no trusted publisher can exist. Use bootstrap.` };
+  if (registry !== 'absent') return { error: `NPM_RELEASE_MODE is '${mode}' and the registry answer was ${JSON.stringify(registry)}. Only a clear 'absent' allows sending a version to npm.` };
+  return { mode };
+}; // prettier-ignore
+
+/** The dist-tag a version is published under: stable versions go to latest, pre-releases to next. */
+export function distTagFor(version) {
+  if (typeof version !== 'string' || !SEMVER.test(version)) throw new Error(`not a release version: ${version}`);
+  return version.includes('-') ? 'next' : 'latest';
+}
+
+// ---- after a direct publication (read only) ----------------------------------------------------------
+// `published` prints one state and exits with its code:
+//   confirmed   0   the version is listed, its dist.integrity is the tested SHA-512 and the dist-tag points to it
+//   processing  20  the registry does not list the version yet (it can take a few minutes to appear)
+//   mismatch    21  the version is listed but its integrity or dist-tag is not what was tested
+//   unknown     12  no clear answer
+export const PUBLISHED_EXIT = { confirmed: 0, processing: 20, mismatch: 21, unknown: 12 };
+
+/** Reads one registry document for a version that was just published. */
+export function classifyPublished({ status, body, error }, version, sha512) {
+  if (error || typeof status !== 'number') return { state: 'unknown', why: `no answer from the registry (${error})` };
+  let doc;
+  try {
+    doc = JSON.parse(body);
+  } catch {
+    return { state: 'unknown', why: `HTTP ${status} with a body that is not JSON` };
+  }
+  if (status !== 200) return { state: 'unknown', why: `HTTP ${status}` };
+  const malformed = wellFormedProblem(doc);
+  if (malformed) return { state: 'unknown', why: `not a well-formed registry document: ${malformed}` };
+  if (!Object.hasOwn(doc.versions, version)) return { state: 'processing', why: `${PACKAGE}@${version} is not listed yet` };
+  const integrity = doc.versions[version]?.dist?.integrity;
+  if (integrity !== sha512) return { state: 'mismatch', why: `dist.integrity is ${JSON.stringify(integrity)}, the tested tarball is ${sha512}` };
+  const tag = distTagFor(version);
+  if (doc['dist-tags'][tag] !== version)
+    return { state: 'mismatch', why: `dist-tag ${tag} points to ${JSON.stringify(doc['dist-tags'][tag])}, not ${version}` };
+  return { state: 'confirmed', why: `${PACKAGE}@${version} is published under ${tag} with the tested integrity` };
+}; // prettier-ignore
+
+/**
+ * Waits a bounded time for a version to appear (read-only GETs, never a publish). Stops at the first clear
+ * answer; "processing" and "unknown" are asked again until the attempts run out. Never retries a publish.
+ */
+export async function publishedState(version, sha512, { fetchImpl = fetch, attempts = 10, delayMs = 30000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), timeoutMs = 15000 } = {}) {
+  let last = { state: 'unknown', why: 'not asked' };
+  for (let i = 0; i < attempts; i++) {
+    if (i) await sleep(delayMs);
+    try {
+      const res = await fetchImpl(registryUrl(), {
+        headers: { accept: 'application/json', 'cache-control': 'no-cache' },
+        redirect: 'error',
+        signal: globalThis.AbortSignal.timeout(timeoutMs),
+      });
+      last = classifyPublished({ status: res.status, body: await res.text() }, version, sha512);
+    } catch (e) {
+      last = classifyPublished({ error: e?.name || 'request failed' }, version, sha512);
+    }
+    if (last.state === 'confirmed' || last.state === 'mismatch') return last;
+  }
+  return last;
+}; // prettier-ignore
+
+/**
+ * Checks npm's attestations document for a published version: a SLSA provenance statement and npm's own
+ * publish attestation must both be present. Their signatures are verified separately by `npm audit signatures`.
+ */
+export function checkAttestations({ status, body, error }, version) {
+  if (error || status !== 200) return { ok: false, why: error ? `no answer (${error})` : `HTTP ${status}` };
+  let doc;
+  try {
+    doc = JSON.parse(body);
+  } catch {
+    return { ok: false, why: 'body is not JSON' };
+  }
+  const list = Array.isArray(doc?.attestations) ? doc.attestations : [];
+  const types = new Set(list.map((a) => a?.predicateType));
+  if (![...types].some((t) => /^https:\/\/slsa\.dev\/provenance\/v1$/.test(t)))
+    return { ok: false, why: `no SLSA provenance attestation for ${PACKAGE}@${version}` };
+  if (!types.has('https://github.com/npm/attestation/tree/main/specs/publish/v0.1'))
+    return { ok: false, why: `no npm publish attestation for ${PACKAGE}@${version}` };
+  return { ok: true, why: `provenance and publish attestations present for ${PACKAGE}@${version}` };
+}
+export const attestationsUrl = (version) => `${REGISTRY}-/npm/v1/attestations/${npmRegistryPath(PACKAGE)}@${version}`;
