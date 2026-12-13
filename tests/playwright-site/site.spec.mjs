@@ -290,6 +290,11 @@ test.describe('icon explorer', () => {
     if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await ready(page);
     await page.getByLabel('Search icons').fill('home');
+    // The search is debounced (120 ms) and redraws the grid: wait for the filtered count before clicking, so
+    // the click never lands on a cell that the redraw replaces (Firefox, run 49100708729).
+    await expect
+      .poll(async () => Number((await page.locator('#count').textContent()).replace(/[^0-9]/g, '')))
+      .toBeLessThan(ALL);
     await page.locator('.cell').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.getByRole('button', { name: 'Copy SVG' }).click();
