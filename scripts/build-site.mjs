@@ -329,10 +329,12 @@ check(
 );
 
 const description = `${fmt(c.outline)} outline and ${fmt(c.filled)} filled icons from Tabler, ${fmt(du.eligible)} Premium Duotone styles and ${fmt(c.dxbmarkCore)} DXBMARK Core service icons, in one MIT package for React, Vue, Svelte, Angular and HTML.`;
+// Plain text for structured data: drop tags, then any angle bracket left over, so no partial tag can survive.
+const plainText = (html) => html.replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
 const faqs = [...body.matchAll(/<details><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map(([, q, a]) => ({
   '@type': 'Question',
-  name: q.replace(/<[^>]+>/g, ''),
-  acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') },
+  name: plainText(q),
+  acceptedAnswer: { '@type': 'Answer', text: plainText(a) },
 }));
 const ld = [
   {
