@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { releaseStatus, readRecord } from '../lib/release-info.mjs';
 
 const args = Object.fromEntries(
   process.argv
@@ -127,18 +128,16 @@ const T = {
   'bundle.lucide.10': b('lucide-react', 'ten'),
   'bundle.lucide.25': b('lucide-react', bundle.some((x) => x.scenario === 'twentyfive') ? 'twentyfive' : 'dashboard'),
   'bundle.file': need('bundle', args.bundle && basename(args.bundle)),
-  // npm badge: a plain version badge (no publication claim) until release-facts records the package on npm, then the live badge
-  // for the dist-tag that is published (next for a pre-release only, latest after 1.0.0).
+  // npm badge: the live npm badge only when the verified registry record confirms this exact version on npm
+  // (scripts/lib/release-info.mjs); otherwise a plain version badge that claims nothing about npm.
   'badge.npm': (() => {
     const v = JSON.parse(readFileSync(join(ROOT, 'package/package.json'), 'utf8')).version;
-    const tag = facts.npm?.distTag;
-    if (!facts.npm?.published) {
+    if (releaseStatus(readRecord(ROOT), v).state !== 'published') {
       const label = v.includes('-') ? 'release_candidate' : 'version';
       const alt = v.includes('-') ? `Release candidate ${v}` : `Version ${v}`;
       return `<a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="${alt}" src="https://img.shields.io/badge/${label}-${v.replace(/-/g, '--')}-5B6B85?labelColor=0A1F46"></a>`;
     }
-    const path = tag === 'next' ? '/next' : '';
-    return `<a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="npm version" src="https://img.shields.io/npm/v/@dxbmark/icons${path}?color=F97E1B&labelColor=0A1F46&label=npm${tag === 'next' ? '%20next' : ''}"></a>`;
+    return `<a href="https://www.npmjs.com/package/@dxbmark/icons"><img alt="npm version" src="https://img.shields.io/npm/v/@dxbmark/icons?color=F97E1B&labelColor=0A1F46&label=npm"></a>`;
   })(),
   roadmap: need('roadmap', facts.roadmap && facts.roadmap.map((r) => `- ${r}`).join('\n')),
 };

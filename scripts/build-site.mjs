@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { toSvg, DXBMARK_NAVY, DXBMARK_ORANGE } from '../package/dist/esm/core/render.js';
 import { canonicalFrom } from './lib/site-url.mjs';
+import { releaseStatus, readRecord, buildCommit } from './lib/release-info.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'site'));
@@ -38,9 +39,11 @@ check(meta.lucide.length * 2 === c.lucideNames, 'Lucide names = 2 per record');
 const lucideBy = (m) => meta.lucide.filter((l) => l.match === m).length;
 const facts = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/readme-assets/release-facts.json'), 'utf8'));
 const status = (name) => facts.frameworks.find((f) => f.name.startsWith(name))?.status || '';
-// Publication status comes from the registry record in release-facts.json (npm.published, npm.distTag),
-// never from the manifest version: a version is called live only once npm lists it under latest.
-const live = facts.npm?.published === true && facts.npm?.distTag === 'latest';
+// Publication status comes only from the verified registry record (scripts/lib/release-info.mjs). Without
+// a confirmed record for this exact version the page states the version and claims nothing about npm.
+const release = releaseStatus(readRecord(ROOT), pkg.version);
+const live = release.state === 'published';
+const commit = buildCommit(ROOT);
 
 // ---- icon drawing at build time, with the package renderer (same output as the browser draws later).
 const pascal = (n) =>
@@ -283,7 +286,7 @@ for (const [i, [id, label, , note, code]] of fw.entries()) {
 // ---- page
 const values = {
   version: esc(pkg.version),
-  releaseState: live ? 'is live.' : 'is in preparation.',
+  releaseState: live ? 'is live.' : '',
   releaseNote: live ? 'Open source, ready to install.' : 'Release notes and status on GitHub.',
   tabler: esc(meta.upstream.version),
   entries: fmt(entries),
@@ -359,6 +362,7 @@ const head = `<meta charset="utf-8">
 <title>DXBMARK Icons: open-source icon library for React, Vue, Svelte and HTML</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="${DXBMARK_NAVY}">
+<meta name="dxbmark:build" content="${esc(commit)}">
 <link rel="canonical" href="${esc(canonical)}">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -394,6 +398,20 @@ check(fs.existsSync(path.join(OUT, 'explorer/catalogue.json')), 'run explorer/bu
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+// Build identity, separate from the package version. Publication status is the verified record's, or unknown.
+fs.writeFileSync(
+  path.join(OUT, 'build.json'),
+  JSON.stringify(
+    {
+      commit,
+      packageVersion: pkg.version,
+      npm: { state: release.state, latest: release.latest ?? null, integrity: release.integrity ?? null },
+      canonical,
+    },
+    null,
+    2,
+  ) + '\n',
+);
 fs.copyFileSync(path.join(SRC, 'style.css'), path.join(OUT, 'assets/style.css'));
 fs.copyFileSync(path.join(SRC, 'app.js'), path.join(OUT, 'assets/app.js'));
 for (const [from, to] of [
