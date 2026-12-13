@@ -38,6 +38,9 @@ check(meta.lucide.length * 2 === c.lucideNames, 'Lucide names = 2 per record');
 const lucideBy = (m) => meta.lucide.filter((l) => l.match === m).length;
 const facts = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/readme-assets/release-facts.json'), 'utf8'));
 const status = (name) => facts.frameworks.find((f) => f.name.startsWith(name))?.status || '';
+// Publication status comes from the registry record in release-facts.json (npm.published, npm.distTag),
+// never from the manifest version: a version is called live only once npm lists it under latest.
+const live = facts.npm?.published === true && facts.npm?.distTag === 'latest';
 
 // ---- icon drawing at build time, with the package renderer (same output as the browser draws later).
 const pascal = (n) =>
@@ -280,6 +283,8 @@ for (const [i, [id, label, , note, code]] of fw.entries()) {
 // ---- page
 const values = {
   version: esc(pkg.version),
+  releaseState: live ? 'is live.' : 'is in preparation.',
+  releaseNote: live ? 'Open source, ready to install.' : 'Release notes and status on GitHub.',
   tabler: esc(meta.upstream.version),
   entries: fmt(entries),
   distinct: fmt(meta.icons.length + meta.dxbmark.length),
