@@ -136,6 +136,10 @@ jobs:
     # Pinned Playwright image: same browsers, fonts and OS for every run, so screenshots are comparable.
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
+      # Docker's default /dev/shm is 64 MB. Firefox content processes crashed during the axe scan of the
+      # landing page with it (runs 49041532816, 49074685931, 49085957440). A bounded 1 GB is used instead of
+      # --ipc=host, which would share the host IPC namespace with the container.
+      options: --shm-size=1g
     env:
       # Firefox refuses to start when HOME belongs to another user inside the container.
       HOME: /root
