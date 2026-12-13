@@ -1,0 +1,110 @@
+# TEMPORARY Firefox crash diagnostics for the landing page accessibility scan (PR #14).
+# Runs only on the diag/firefox-recovery branch. It cannot satisfy the production gate: it is not
+# the required "CI result" check, it never runs on pull requests, publishes nothing, deploys nothing,
+# uses no secrets and has a read-only token. Deleted after its evidence is archived.
+name: Firefox diagnostics (temporary)
+
+on:
+  push:
+    branches: ["diag/firefox-recovery"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firefox-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the production site once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node explorer/build.mjs explorer-out
+      - run: cd storybook && npm ci --ignore-scripts --no-audit --no-fund && npx storybook build -o ../storybook-static --quiet
+      - name: Assemble the site exactly as CI does, plus the old landing page as a control
+        run: |
+          rm -rf site && mkdir -p site
+          cp -R explorer-out site/explorer && cp -R storybook-static site/storybook
+          node scripts/build-site.mjs site
+          mkdir -p site/control && cp tests/firefox-diag/control/index.html site/control/ && cp -R site/fonts site/control/fonts
+          sha256sum site/index.html | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag-site
+          path: site
+          retention-days: 7
+
+  container:
+    name: "B: Playwright container, 1 worker"
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      HOME: /root
+      DIAG_ENV: container-1-worker
+      WORKERS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diag-site
+          path: site
+      - name: Diagnostics
+        run: bash tests/firefox-diag/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: diag-container-1-worker
+          path: diag-out
+          retention-days: 14
+
+  native:
+    name: "Native runner, ${{ matrix.workers }} worker(s)"
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: ["1", "2"]
+    env:
+      DIAG_ENV: native-${{ matrix.workers }}-worker
+      WORKERS: ${{ matrix.workers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps firefox
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diag-site
+          path: site
+      - name: Diagnostics
+        run: bash tests/firefox-diag/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: diag-native-${{ matrix.workers }}-worker
+          path: diag-out
+          retention-days: 14
