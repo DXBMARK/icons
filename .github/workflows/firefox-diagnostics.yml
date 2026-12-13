@@ -46,7 +46,7 @@ jobs:
           retention-days: 7
 
   candidate:
-    name: "Candidate: Playwright 1.66.0 container, CI browser suite + focused Firefox"
+    name: "Gate B focused reliability on the candidate, Playwright 1.66.0 container"
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -68,16 +68,18 @@ jobs:
           path: site
       - run: node explorer/build.mjs explorer-out
       - run: cd storybook && npm ci --ignore-scripts && npx storybook build -o ../storybook-static --quiet
-      - name: The one differing Firefox story, images printed to the log for review (no updates)
+      - name: "Focused Gate B and metadata: Firefox 30 in a row, Chromium and WebKit 5 each, 1 worker, no retries"
         run: |
-          npx playwright test -c tests/playwright/playwright.config.mjs --update-snapshots=none --project=firefox zz-storybook-diff > sb.log 2>&1 || true
-          grep -E "pixels|passed|failed" sb.log | sort | uniq -c
-          for f in $(find test-results -name '*.png' | sort); do echo "=== PNG $f $(sha256sum "$f" | cut -c1-64)"; base64 -w0 "$f"; echo; echo "=== END"; done
+          npx playwright test -c tests/playwright-site/playwright.config.mjs --workers=1 --retries=0 --project=firefox --repeat-each=30 site.spec.mjs --grep "search|details: copy" > ff.log 2>&1 || true
+          npx playwright test -c tests/playwright-site/playwright.config.mjs --workers=1 --retries=0 --project=firefox --repeat-each=5 site.spec.mjs --grep "accessibility|search engines" > ffa.log 2>&1 || true
+          npx playwright test -c tests/playwright-site/playwright.config.mjs --workers=1 --retries=0 --project=chromium --project=webkit --repeat-each=5 site.spec.mjs --grep "search|details: copy|search engines" > cw.log 2>&1 || true
+          for f in ff ffa cw; do echo "== $f"; grep -E "✘|passed|failed|flaky|skipped" $f.log | sed -E 's/^ +//' | tail -12; done
+          grep -h -A12 "Error:" ff.log ffa.log cw.log | head -60
       - name: Result
         if: always()
         run: |
           set +e; fail=0
-          for f in sb; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
+          for f in ff ffa cw; do echo "== $f"; tail -15 $f.log | grep -E "passed|failed|flaky|skipped"; grep -qE "[0-9]+ failed|[0-9]+ flaky" $f.log && fail=1; done
           grep -rh "exited on signal" ~/.cache 2>/dev/null | head -3
           exit $fail
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
