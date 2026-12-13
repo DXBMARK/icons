@@ -872,6 +872,16 @@ p {
   border-radius: 7px;
   flex: none;
 }
+/* The approved reference keeps the theme switch outlined in both themes: aria-pressed states the dark
+   theme for assistive technology, not a filled button. */
+.theme-switch[aria-pressed='true'] {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.theme-switch[aria-pressed='true']:hover {
+  border-color: var(--ink);
+}
 .discovery {
   background: var(--paper);
   position: relative;
@@ -1801,6 +1811,15 @@ html[data-theme='dark'] .when-dark {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
+}
+/* Ten framework tabs fit on one row at 1440 px; they wrap on narrower screens. */
+.code-block .tabs {
+  gap: 4px;
+}
+.code-block .tabs button {
+  padding: 7px 9px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
 }
 .code-block .tabs button[aria-selected='true'] {
   background: #eaf0fa;
