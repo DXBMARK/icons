@@ -133,9 +133,14 @@ test.describe('landing page', () => {
     // Keyboard focus shows the tooltip, Escape dismisses it without leaving the tab.
     await page.keyboard.press('ArrowRight');
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tooltip')).toHaveText('Next.js');
+    // The tooltip repeats the tab's visible name, so it is shown but hidden from screen readers (no double reading).
+    const tip = page.locator('#dx-tip');
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText('Next.js');
+    await expect(tip).toHaveAttribute('aria-hidden', 'true');
+    await expect(tabs.nth(1)).not.toHaveAttribute('aria-describedby', /./);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('tooltip')).toBeHidden();
+    await expect(tip).toBeHidden();
     await expect(tabs.nth(1)).toBeFocused();
     await expect(page.locator('#fw-panel-next')).toBeVisible();
     await expect(page.locator('#fw-panel-react')).toBeHidden();
