@@ -10,7 +10,7 @@ const KEYWORDS = new Set(
 );
 // One pass over the source. Order matters: comments and strings first, so their contents are never re-read.
 const TOKEN =
-  /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|<!--[\s\S]*?-->|^---$)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(<\/?)([A-Za-z][\w.:-]*)|(\/?>)|([A-Za-z_$][\w$-]*)(?==)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|([{}()[\];,])/gm;
+  /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|<!--[\s\S]*?--!?>|^---$)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(<\/?)([A-Za-z][\w.:-]*)|(\/?>)|([A-Za-z_$][\w$-]*)(?==)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|([{}()[\];,])/gm;
 
 export const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);

@@ -30,9 +30,20 @@ const ratio = (a, b) => {
 
 describe('highlighter', () => {
   it('escapes every character that could start markup', () => {
-    const out = highlight(`const a = '<script>alert(1)</script>'; // "x" & <b>`, 'tsx');
-    expect(out).not.toMatch(/<script|<b>/);
-    expect(out.replace(/<\/?span[^>]*>/g, '')).not.toMatch(/[<>]/);
+    for (const src of [`const a = '<script>alert(1)</script>'; // "x" & <b>`, `<SCRIPT>x</SCRIPT><B>y</B>`]) {
+      const out = highlight(src, 'tsx').toLowerCase();
+      expect(out).not.toContain('<script');
+      expect(out).not.toContain('<b>');
+      expect(out.replace(/<\/?span[^>]*>/g, '')).not.toMatch(/[<>]/);
+    }
+  });
+  it('ends an HTML comment at --> and at --!>, as browsers do', () => {
+    for (const end of ['-->', '--!>']) {
+      const src = `<!-- note ${end}<div class="a">`;
+      const toks = tokenize(src, 'html');
+      expect(toks[0]).toEqual(['com', `<!-- note ${end}`]);
+      expect(toks.map((t) => t[1]).join('')).toBe(src);
+    }
   });
   it('keeps the source text exactly', () => {
     const src = FRAMEWORKS.map((f) => f.example).join('\n');
