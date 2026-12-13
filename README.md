@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dxbmark.github.io/icons/">Documentation and Icon Explorer</a> ·
+  <a href="https://icons.dxbmark.com/">Documentation and Icon Explorer</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#react">React</a> ·
   <a href="#without-react">Without React</a> ·
@@ -378,7 +378,7 @@ Bug reports, icon requests, documentation, compatibility, accessibility, perform
 
 <p align="center">
   <br>
-  <a href="https://dxbmark.github.io/icons/">Documentation</a> ·
+  <a href="https://icons.dxbmark.com/">Documentation</a> ·
   <a href="https://www.npmjs.com/package/@dxbmark/icons">npm</a> ·
   <a href="https://github.com/DXBMARK/icons">GitHub</a> ·
   <a href="https://www.dxbmark.com">DXBMARK</a>

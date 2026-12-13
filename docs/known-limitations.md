@@ -1,6 +1,6 @@
 # Known limitations
 
-Status for 1.0.0, 12 December 2026.
+Status for 1.0.1, 14 December 2026. The icon catalogue, API and renderer are the same as in 1.0.0.
 
 | Area | Limitation | Plan |
 | --- | --- | --- |
@@ -10,11 +10,11 @@ Status for 1.0.0, 12 December 2026.
 | Brand icons | 388 third-party brand marks have no duotone variant by design | None |
 | Bundle size | The shared renderer is about 1.8 KB gzip larger than Tabler's for a single icon, because of duotone, `IconProvider` and input checks | Measured on every release |
 | SVG through `<img>` | Duotone SVG files loaded with `<img>` cannot read page CSS and keep their built-in colours | Use inline SVG or sprites to theme |
-| Search engines | `robots.txt` only takes effect at a host root, so it applies on icons.dxbmark.com, not under /icons/ on github.io | Custom domain |
+| Search engines | `robots.txt` only takes effect at a host root. The official site, icons.dxbmark.com, serves it at the root | None |
 
 ## Browser and accessibility test coverage
 
-The last full validation (GitHub Actions run 48910554709, 12 December 2026, on the release candidate code that 1.0.0 is built from) passed the repository browser suite (24 runs) and the documentation site suite (55 runs) in Chromium, Firefox, WebKit and mobile Safari, with axe accessibility checks and reviewed screenshot baselines. The stable 1.0.0 code itself has passed local checks only. Full validation runs on the `v1.0.0` tag before anything is staged on npm.
+The last full validation (GitHub Actions run 48910554709, 12 December 2026, on the release candidate code that 1.0.0 is built from) passed the repository browser suite (24 runs) and the documentation site suite (55 runs) in Chromium, Firefox, WebKit and mobile Safari, with axe accessibility checks and reviewed screenshot baselines. Full validation now runs on every release tag and on each release pull request before merge.
 
 Not covered by automated browser tests:
 

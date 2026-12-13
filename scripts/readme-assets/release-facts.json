@@ -1,6 +1,6 @@
 {
   "_source": "@dxbmark/icons 1.0.0: verify.sh and tests/frameworks/builds.sh, 12 Dec 2026 (Node.js 22 locally). Node 24 and 26 and browser tests run in GitHub Actions on the release tag.",
-  "siteUrl": "https://dxbmark.github.io/icons/",
+  "siteUrl": "https://icons.dxbmark.com/",
   "tested": {
     "node": "Node.js 22 (CI matrix also runs 24 and 26)",
     "typescript": "TypeScript 7.0.2 (strict, Bundler and NodeNext)",
