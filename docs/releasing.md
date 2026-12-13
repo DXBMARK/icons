@@ -98,6 +98,16 @@ npm view @dxbmark/icons dist-tags                      # latest (or next) must p
 mkdir /tmp/check && cd /tmp/check && npm init -y && npm install @dxbmark/icons@<version> --ignore-scripts && npm audit signatures
 ```
 
+### After every publication: keep GitHub, the README and the website consistent
+
+The npm registry decides what is published; GitHub records it. After "Verifying a publication" reports confirmed:
+
+1. `node scripts/release/registry-record.mjs <version> <sha512-...>` (read only on npm) writes `scripts/readme-assets/registry-record.json`. Commit it through a normal pull request.
+2. The website reads the same record: after that pull request is merged, run the Pages workflow once so the site shows the new version.
+3. Create the GitHub Release for the tag with the tested tarball, its `.sha256` and `.sha512`, and the SBOM.
+
+Nothing in the package says whether it is published: the README shows the live npm badge (`img.shields.io/npm/v/@dxbmark/icons`), which always reflects what npm serves. Website, documentation and CI-only changes never need a package release; changes to `package/` (including `package/README.md` and `package/package.json`) ship only with the next approved version.
+
 ### When publication fails or its result is unclear
 
 Do not rerun the job: the upload may have reached npm even if the job failed.

@@ -128,11 +128,16 @@ const T = {
   'bundle.lucide.10': b('lucide-react', 'ten'),
   'bundle.lucide.25': b('lucide-react', bundle.some((x) => x.scenario === 'twentyfive') ? 'twentyfive' : 'dashboard'),
   'bundle.file': need('bundle', args.bundle && basename(args.bundle)),
-  // npm badge: the live npm badge only when the verified registry record confirms this exact version on npm
-  // (scripts/lib/release-info.mjs); otherwise a plain version badge that claims nothing about npm.
+  // npm badge: the live npm badge, which always shows what npm serves now, as soon as the verified registry
+  // record (scripts/lib/release-info.mjs) confirms that any version of the package is on npm. A README built for
+  // the next version, and so packed into its tarball before that version is published, then still shows the
+  // live badge, never a fixed version or a publication status. Before the first publication only: a plain
+  // version badge that claims nothing about npm.
   'badge.npm': (() => {
     const v = JSON.parse(readFileSync(join(ROOT, 'package/package.json'), 'utf8')).version;
-    if (releaseStatus(readRecord(ROOT), v).state !== 'published') {
+    const record = readRecord(ROOT);
+    const onNpm = releaseStatus(record, record && record.version).state === 'published';
+    if (!onNpm) {
       const label = v.includes('-') ? 'release_candidate' : 'version';
       const alt = v.includes('-') ? `Release candidate ${v}` : `Version ${v}`;
       return `<a href="https://github.com/DXBMARK/icons/blob/main/CHANGELOG.md"><img alt="${alt}" src="https://img.shields.io/badge/${label}-${v.replace(/-/g, '--')}-5B6B85?labelColor=0A1F46"></a>`;
