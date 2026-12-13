@@ -1,4 +1,5 @@
 import { Meta, Source } from '@storybook/addon-docs/blocks';
+import { dark } from './siteTheme.js';
 import meta from '@dxbmark/icons/metadata';
 import { IconGrid } from './IconGrid.jsx';
 
@@ -8,7 +9,7 @@ import { IconGrid } from './IconGrid.jsx';
 
 {meta.counts.filled.toLocaleString('en-GB')} filled icons from Tabler. Each is its own component, named after the outline icon with `Filled` at the end.
 
-<Source language="tsx" dark={false} code={`import { IconHome, IconHomeFilled } from '@dxbmark/icons';
+<Source language="tsx" dark={dark} code={`import { IconHome, IconHomeFilled } from '@dxbmark/icons';
 
 <IconHome />;
 <IconHomeFilled />;`} />

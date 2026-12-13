@@ -1,4 +1,5 @@
 import { Meta, Source } from '@storybook/addon-docs/blocks';
+import { dark } from './siteTheme.js';
 import meta from '@dxbmark/icons/metadata';
 
 <Meta title="Introduction" />
@@ -15,7 +16,7 @@ Install with your package manager:
 
 <Source
   language="bash"
-  dark={false}
+  dark={dark}
   code={`npm install @dxbmark/icons
 pnpm add @dxbmark/icons
 yarn add @dxbmark/icons
@@ -24,7 +25,7 @@ bun add @dxbmark/icons`}
 
 Then import an icon by name:
 
-<Source language="tsx" dark={false} code={`import { IconServerCog, IconDxManagedHosting } from '@dxbmark/icons';
+<Source language="tsx" dark={dark} code={`import { IconServerCog, IconDxManagedHosting } from '@dxbmark/icons';
 
 <IconServerCog size={20} />;
 <IconDxManagedHosting variant="duotone" title="Managed hosting" />;`} />
