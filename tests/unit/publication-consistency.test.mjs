@@ -61,6 +61,21 @@ describe('publication consistency of current documents', () => {
   });
 });
 
+describe('website release information', () => {
+  const page = read('website/index.html');
+
+  it('describes the release only by the version it was built from', () => {
+    expect(page).not.toMatch(/Initial stable release|First stable release/i);
+    expect(page).toContain('<strong>Release notes</strong><span>Version {{version}}</span>');
+  });
+
+  it('links every release note to the tag of the version it was built from', () => {
+    const links = page.match(/https:\/\/github\.com\/DXBMARK\/icons\/releases\/tag\/[^"]+/g) ?? [];
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) expect(l).toBe('https://github.com/DXBMARK/icons/releases/tag/v{{version}}');
+  });
+});
+
 describe('package metadata', () => {
   const pkg = json('package/package.json');
 
